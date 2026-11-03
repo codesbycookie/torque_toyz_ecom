@@ -28,7 +28,7 @@ import {
 import {
   AddressModalDialog,
   SavedAddressCard,
-} from "@/pages/checkout/shipping-address.components";
+} from "@/modules/cart/cart.components";
 import { cn } from "@/lib/utils";
 import { ThemeSegmented } from "@/components/global/theme-toggle";
 

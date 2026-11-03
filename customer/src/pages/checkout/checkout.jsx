@@ -1,13 +1,9 @@
-import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useApi } from "@/core/contexts/api.context";
-import { useAuth } from "@/core/contexts/auth.context";
-import { useLoader } from "@/core/hooks/useLoader";
-import { toast } from "sonner";
 import {
   CreditCard,
   Banknote,
@@ -19,260 +15,42 @@ import {
   ShoppingBag,
   Package,
 } from "lucide-react";
-import { CartStepper } from "@/modules/cart/cart.components";
 import {
+  CartStepper,
   ShippingAddressManager,
   ShippingAddressConfirmedCard,
-} from "./shipping-address.components";
+} from "@/modules/cart/cart.components";
+import { useCheckoutSession } from "@/modules/cart/cart.helpers";
 import { cn } from "@/lib/utils";
 
 export default function Checkout() {
   const navigate = useNavigate();
   const { cart, locations: locationModule, payments, users } = useApi();
-  const { user, setUser } = useAuth();
-  const { loadOnly, loading: isProcessing } = useLoader();
 
   const {
     items = [],
     pricing,
-    shippingAddress,
-    updateShippingAddress,
-    processCheckout,
-    combineSavedAddresses,
-    matchAddressLocation,
-    formatAddressForPayload,
-  } = cart;
-
-  const locations = useMemo(() => locationModule.list || [], [locationModule.list]);
-
-  // Checkout Step state: 2 = Shipping Details, 3 = Payment & Order
-  const [checkoutStep, setCheckoutStep] = useState(2);
-  const [paymentMethod, setPaymentMethod] = useState("online"); // 'online' | 'cod'
-  const [isUpdatingAddress, setIsUpdatingAddress] = useState(false);
-
-  // In-memory addresses for current checkout session
-  const [storedAddresses, setStoredAddresses] = useState([]);
-  const [selectedAddressId, setSelectedAddressId] = useState(null);
-
-  // Load Locations / Deliverable States via location module
-  useEffect(() => {
-    locationModule.fetchLocations();
-    try {
-      localStorage.removeItem("torque_garage_addresses");
-    } catch {
-      // ignore
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Compute combined saved addresses from profile and local session via module helper
-  const savedAddresses = useMemo(() => {
-    return combineSavedAddresses(user, storedAddresses);
-  }, [user, storedAddresses, combineSavedAddresses]);
-
-  // Derive active selected address
-  const selectedAddress = useMemo(() => {
-    if (selectedAddressId) {
-      const match = savedAddresses.find((a) => (a.id || a._id) === selectedAddressId);
-      if (match) return match;
-    }
-    if (savedAddresses.length > 0) {
-      return (
-        savedAddresses.find((a) => {
-          const loc = matchAddressLocation(a, locations);
-          return loc && loc.deliverable;
-        }) || savedAddresses[0]
-      );
-    }
-    return null;
-  }, [selectedAddressId, savedAddresses, locations, matchAddressLocation]);
-
-  const selectedLoc = useMemo(() => {
-    return matchAddressLocation(selectedAddress, locations);
-  }, [selectedAddress, locations, matchAddressLocation]);
-
-  const isStateDeliverable = selectedLoc ? selectedLoc.deliverable : true;
-
-  // Handle selecting an address
-  const handleSelectAddress = async (addr) => {
-    setSelectedAddressId(addr.id || addr._id);
-
-    const loc = matchAddressLocation(addr, locations);
-
-    if (loc && !loc.deliverable) {
-      toast.error(`Notice: Deliveries to ${loc.state} are currently restricted. You cannot proceed until a deliverable address is selected.`);
-    } else if (addr.state && (addr.zip || addr.pincode)) {
-      try {
-        const stateId = loc?._id || addr.state;
-        await updateShippingAddress({
-          door: addr.door || "",
-          street: addr.street || "",
-          city: addr.city || "",
-          state: stateId,
-          pincode: Number(addr.zip || addr.pincode) || 0,
-        });
-      } catch {
-        // ignore
-      }
-    }
-  };
-
-  // Automatically sync initial address to cart on mount / address discovery so shipping is calculated
-  useEffect(() => {
-    if (selectedAddress && locations.length > 0 && isStateDeliverable) {
-      const currentState = shippingAddress?.state;
-      const currentStateId = typeof currentState === "object" ? String(currentState?._id || "") : String(currentState || "");
-      const loc = matchAddressLocation(selectedAddress, locations);
-      const targetStateId = String(loc?._id || selectedAddress.state || "");
-      if (!currentStateId || (targetStateId && currentStateId !== targetStateId)) {
-        handleSelectAddress(selectedAddress);
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedAddress, locations.length, isStateDeliverable, shippingAddress?.state]);
-
-  // Save new or edited address from modal popup
-  const handleSaveAddress = async (newAddr) => {
-    const loc = matchAddressLocation(newAddr, locations);
-    const cleanedAddr = {
-      ...newAddr,
-      state: loc?._id ? String(loc._id) : newAddr.state,
-      stateName: loc?.state || newAddr.stateName || "",
-    };
-
-    // If authenticated, persist to user data in MongoDB via user module
-    if (user?._id && users?.saveUserAddress) {
-      try {
-        const updatedUser = await users.saveUserAddress(user, cleanedAddr);
-        if (updatedUser) {
-          setUser(updatedUser);
-        }
-      } catch (err) {
-        console.error("Failed to persist address to user account:", err);
-      }
-    }
-
-    const exists = storedAddresses.some((a) => (a.id || a._id) === (cleanedAddr.id || cleanedAddr._id));
-    let updated;
-    if (exists) {
-      updated = storedAddresses.map((a) =>
-        (a.id || a._id) === (cleanedAddr.id || cleanedAddr._id) ? cleanedAddr : a
-      );
-    } else {
-      updated = [cleanedAddr, ...storedAddresses];
-    }
-
-    setStoredAddresses(updated);
-    handleSelectAddress(cleanedAddr);
-    toast.success("Shipping address saved!");
-  };
-
-  // Delete saved address
-  const handleDeleteAddress = async (addrId) => {
-    if (user?._id && users?.deleteUserAddress) {
-      try {
-        const updatedUser = await users.deleteUserAddress(user, addrId);
-        if (updatedUser) {
-          setUser(updatedUser);
-        }
-      } catch (err) {
-        console.error("Failed to delete address from user account:", err);
-      }
-    }
-
-    const filtered = storedAddresses.filter((a) => (a.id || a._id) !== addrId);
-    setStoredAddresses(filtered);
-    toast.success("Address removed from your address book");
-
-    if ((selectedAddress?.id || selectedAddress?._id) === addrId) {
-      const remaining = savedAddresses.filter((a) => (a.id || a._id) !== addrId);
-      if (remaining.length > 0) {
-        handleSelectAddress(remaining[0]);
-      } else {
-        setSelectedAddressId(null);
-      }
-    }
-  };
-
-  // Step 2 Submission -> Validate and Proceed to Step 3 (Payment)
-  const handleProceedToPayment = async () => {
-    if (!selectedAddress) {
-      toast.error("Please select or add a shipping destination to continue.");
-      return;
-    }
-
-    if (!selectedLoc || !selectedAddress.state) {
-      toast.error("Please select or edit your shipping address to specify a State.");
-      return;
-    }
-
-    if (!isStateDeliverable) {
-      toast.error(`Cannot proceed: Delivery is restricted in ${selectedLoc?.state || "the selected state"}. Please choose a deliverable address.`);
-      return;
-    }
-
-    try {
-      setIsUpdatingAddress(true);
-      const address = formatAddressForPayload(selectedAddress, selectedLoc);
-      await updateShippingAddress(address);
-      setCheckoutStep(3);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch {
-      toast.error("Failed to update shipping address");
-    } finally {
-      setIsUpdatingAddress(false);
-    }
-  };
-
-  const { subtotal = 0, tax = 0, shipping_cost: shipping = 0, total = 0 } = pricing || {};
-  const grandTotal = total > 0 ? total : subtotal + shipping + tax;
-
-  // Step 3 Submission -> Place Order / Trigger Payment via Module
-  const handleFinalCheckout = async (e) => {
-    e.preventDefault();
-    if (items.length === 0) {
-      toast.error("Your cart is empty.");
-      return;
-    }
-
-    if (!selectedLoc || !selectedAddress?.state) {
-      toast.error("Delivery state is missing. Please select your address again.");
-      setCheckoutStep(2);
-      return;
-    }
-
-    if (!isStateDeliverable) {
-      toast.error(`Cannot place order: Destination in ${selectedLoc?.state || ""} is not deliverable.`);
-      setCheckoutStep(2);
-      return;
-    }
-
-    const currentAddress = formatAddressForPayload(selectedAddress, selectedLoc);
-
-    try {
-      await loadOnly(() =>
-        processCheckout({
-          paymentMethod,
-          address: currentAddress,
-          prefill: {
-            name: selectedAddress?.name || `${selectedAddress?.firstName || ""} ${selectedAddress?.lastName || ""}`.trim() || user?.name || "Customer",
-            email: selectedAddress?.email || user?.email || "customer@torquetoyz.com",
-            phone: selectedAddress?.phone || user?.phone || "9999999999",
-          },
-          paymentsModule: payments,
-          onSuccess: (order) => {
-            navigate(`/orders/${order._id || order.id}`);
-          },
-          onPendingOnline: (order) => {
-            navigate(`/orders/${order._id || order.id}`);
-          },
-        })
-      );
-    } catch (err) {
-      console.error("Checkout submission error:", err);
-      toast.error(err?.response?.data?.message || err?.message || "Failed to place order. Please try again.");
-    }
-  };
+    subtotal = 0,
+    tax = 0,
+    shipping = 0,
+    grandTotal = 0,
+    locations = [],
+    checkoutStep,
+    setCheckoutStep,
+    paymentMethod,
+    setPaymentMethod,
+    isUpdatingAddress,
+    savedAddresses = [],
+    selectedAddress,
+    selectedLoc,
+    isStateDeliverable,
+    handleSelectAddress,
+    handleSaveAddress,
+    handleDeleteAddress,
+    handleProceedToPayment,
+    handleFinalCheckout,
+    isProcessing,
+  } = useCheckoutSession({ cart, locations: locationModule, payments, users });
 
   if (items.length === 0) {
     return (

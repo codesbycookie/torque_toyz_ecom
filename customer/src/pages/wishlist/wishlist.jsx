@@ -34,7 +34,7 @@ import {
   WishlistTableRow,
   WishlistEmptyState,
   WishlistSkeleton,
-} from './components/wishlist.components';
+} from '@/modules/wishlist/wishlist.components';
 
 export default function Wishlist() {
   const navigate = useNavigate();

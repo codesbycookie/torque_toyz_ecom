@@ -52,7 +52,7 @@ import {
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { ThemeSegmented } from '@/components/global/theme-toggle';
-import { AddressModalDialog } from '@/pages/checkout/shipping-address.components';
+import { AddressModalDialog } from '@/modules/cart/cart.components';
 
 // Helper to extract initials
 function getInitials(name, email) {
