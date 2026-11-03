@@ -185,7 +185,6 @@ const apiurls = {
   },
 
   payments: {
-    createOrder: { method: "post", url: () => `${base_url}/payments/create-order` },
     verify: { method: "post", url: () => `${base_url}/payments/verify` },
     refund: { method: "post", url: () => `${base_url}/payments/refund` },
   },

@@ -19,10 +19,6 @@ export const usePaymentModule = () => {
     return openModal(modals.view, { payment });
   };
 
-  const createPaymentOrder = async (orderId) => {
-    return crud.createOrder({ orderId }, { __options: { toast: false } });
-  };
-
   const verifyPayment = async (verificationData) => {
     return crud.verify(verificationData, { __options: { toast: false } });
   };
@@ -52,7 +48,6 @@ export const usePaymentModule = () => {
 
   return {
     crud,
-    createPaymentOrder,
     verifyPayment,
     payOrder,
     loadScript: loadRazorpayScript,
