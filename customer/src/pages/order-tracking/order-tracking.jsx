@@ -51,7 +51,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useApi } from "@/core/contexts/api.context";
-import { useLoader } from "@/core/hooks/useLoader";
+import { useLoad } from "@/core/hooks/useLoad";
 import { useBreadcrumb } from "@/core/contexts/breadcrumb.context";
 import { cn } from "@/lib/utils";
 
@@ -63,7 +63,7 @@ export default function OrderTracking() {
   const activeView = searchParams.get("view") || "tracking"; // "tracking" | "invoice"
 
   const { orders, payments } = useApi();
-  const { loadOnly, loading } = useLoader();
+  const { loadOnly, loading } = useLoad();
 
   const [showAllUpdates, setShowAllUpdates] = useState(true);
   const [cancelReason, setCancelReason] = useState("Changed my mind");

@@ -57,11 +57,24 @@ export const useProductModule = () => {
 
   return {
     crud,
-    list,
-    current,
-    loading,
-    query,
-    pagination,
+    get state() {
+      return useProductStore.getState().list || [];
+    },
+    get list() {
+      return this.state;
+    },
+    get current() {
+      return useProductStore.getState().current;
+    },
+    get loading() {
+      return useProductStore.getState().loading;
+    },
+    get query() {
+      return useProductStore.getState().query;
+    },
+    get pagination() {
+      return useProductStore.getState().pagination;
+    },
     fetch,
     reset,
     sortByColumn,

@@ -47,9 +47,19 @@ export const useWishlistModule = () => {
 
   return {
     crud,
-    list,
-    current,
-    loading,
+    get state() {
+      return useWishlistStore.getState().list || [];
+    },
+    get list() {
+      return this.state;
+    },
+    get current() {
+      return useWishlistStore.getState().current;
+    },
+    get loading() {
+      return useWishlistStore.getState().loading;
+    },
+    fetch: fetchAll,
     fetchAll,
     addProduct,
     removeProduct,

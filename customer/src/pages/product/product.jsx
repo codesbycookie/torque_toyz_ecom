@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useApi } from "@/core/contexts/api.context";
-import { useLoader } from "@/core/hooks/useLoader";
+import { useLoad } from "@/core/hooks/useLoad";
 import {
   AmazonProductCard,
   AmazonProductCardSkeleton,
@@ -86,7 +86,7 @@ function getPageNumbers(currentPage, totalPages) {
 
 export default function ProductsPage() {
   const { products, categories, wishlist, cart } = useApi();
-  const { loadOnly, loading: isProductsLoading } = useLoader();
+  const { load, loadOnly, loading: isProductsLoading } = useLoad();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const searchParam = searchParams.get("search") || "";
@@ -108,8 +108,8 @@ export default function ProductsPage() {
   const productsTopRef = useRef(null);
 
   // Store data directly from modules
-  const list = products.list || [];
-  const categoriesList = categories.list || [];
+  const list = products.state || products.list || [];
+  const categoriesList = categories.state || categories.list || [];
   const pagination = products.pagination || {
     page: 1,
     limit: pageSize,
@@ -119,13 +119,15 @@ export default function ProductsPage() {
     hasPrev: false,
   };
   const loading = products.loading || {};
-  const wishlistItems = wishlist.list || [];
+  const wishlistItems = wishlist.state || wishlist.list || [];
   const wishlistedIds = wishlistItems.map((p) => p._id);
 
-  // Fetch backend categories and wishlist on mount using module methods
+  // Fetch backend categories and wishlist on mount using useLoad
   useEffect(() => {
-    categories.getAll({ limit: 100, active: true });
-    wishlist.fetchAll();
+    load([
+      { module: categories, query: { limit: 100, active: true } },
+      wishlist,
+    ]);
   }, []);
 
   // Primary function to query backend with filters & pagination

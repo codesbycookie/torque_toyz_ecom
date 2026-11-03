@@ -152,18 +152,46 @@ export const useCartModule = (exported) => {
   };
 
   return {
-    cart: cartState,
-    items: cartState?.items || [],
-    pricing: cartState?.pricing || {
-      subtotal: 0,
-      tax: 0,
-      total_weight: 0,
-      shipping_cost: 0,
-      total: 0,
+    get state() {
+      return useCartStore.getState().cart?.items || useCartStore.getState().list || [];
     },
-    shippingAddress: cartState?.shipping_address,
-    cartId,
-    loading,
+    get items() {
+      return this.state;
+    },
+    get list() {
+      return this.state;
+    },
+    get cart() {
+      return useCartStore.getState().cart;
+    },
+    get current() {
+      return useCartStore.getState().current;
+    },
+    get pricing() {
+      return useCartStore.getState().cart?.pricing || {
+        subtotal: 0,
+        tax: 0,
+        total_weight: 0,
+        shipping_cost: 0,
+        total: 0,
+      };
+    },
+    get shippingAddress() {
+      return useCartStore.getState().cart?.shipping_address;
+    },
+    get shipping_address() {
+      return useCartStore.getState().cart?.shipping_address;
+    },
+    get cartId() {
+      return useCartStore.getState().cartId;
+    },
+    get loading() {
+      return useCartStore.getState().loading;
+    },
+    get totalItems() {
+      return this.state.reduce((sum, item) => sum + (item.quantity || 0), 0);
+    },
+    fetch: () => crud.get(),
     fetchCart,
     addToCart,
     removeFromCart,

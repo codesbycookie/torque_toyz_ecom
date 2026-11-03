@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/core/contexts/auth.context";
 import { useApi } from "@/core/contexts/api.context";
-import { useLoader } from "@/core/hooks/useLoader";
+import { useLoad } from "@/core/hooks/useLoad";
 import { toast } from "sonner";
 import {
   User,
@@ -35,8 +35,8 @@ import { ThemeSegmented } from "@/components/global/theme-toggle";
 export default function Settings() {
   const { user, setUser, changePassword } = useAuth();
   const { locations: locationsModule, users } = useApi();
-  const { loadOnly, loading: isSavingProfile } = useLoader();
-  const { loadOnly: loadOnlyPassword, loading: isUpdatingPassword } = useLoader();
+  const { load, loadOnly, loading: isSavingProfile } = useLoad();
+  const { loadOnly: loadOnlyPassword, loading: isUpdatingPassword } = useLoad();
 
   // Active Tab: "profile" | "addresses" | "security"
   const [activeTab, setActiveTab] = useState("profile");
@@ -71,13 +71,12 @@ export default function Settings() {
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
 
-  // Fetch locations for deliverability check in Address Book
+  // Fetch locations for deliverability check in Address Book via useLoad
   useEffect(() => {
-    locationsModule.fetchLocations();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    load(locationsModule);
   }, []);
 
-  const locations = useMemo(() => locationsModule.list || [], [locationsModule.list]);
+  const locations = locationsModule.state || locationsModule.list || [];
 
   // Sync profile form when user context updates during render
   const [prevUser, setPrevUser] = useState(user);

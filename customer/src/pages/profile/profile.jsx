@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/core/contexts/auth.context';
 import { useApi } from '@/core/contexts/api.context';
+import { useLoad } from '@/core/hooks/useLoad';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -407,15 +408,13 @@ function ProfileSkeleton() {
 export default function Profile() {
   const { user, loading, changePassword, logout, setUser } = useAuth();
   const { locations: locationsModule, users, orders, wishlist } = useApi();
+  const { load } = useLoad();
 
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
 
   useEffect(() => {
-    if (locationsModule?.fetchLocations) {
-      locationsModule.fetchLocations();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    load(locationsModule);
   }, []);
 
   const locations = useMemo(() => {
@@ -473,17 +472,14 @@ export default function Profile() {
     }
   }, []);
 
-  // Fetch recent orders & wishlist for live metrics when authenticated
+  // Fetch recent orders & wishlist for live metrics via useLoad
   useEffect(() => {
     if (user) {
-      if (orders?.getMine) {
-        orders.getMine({ page: 1, limit: 3, sortBy: 'createdAt', order: 'desc' }).catch(() => { });
-      }
-      if (wishlist?.fetchAll) {
-        wishlist.fetchAll().catch?.(() => { });
-      }
+      load([
+        { module: orders, query: { page: 1, limit: 3, sortBy: 'createdAt', order: 'desc' } },
+        wishlist,
+      ]);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   // Compute all saved addresses

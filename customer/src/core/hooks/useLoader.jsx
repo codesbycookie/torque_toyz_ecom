@@ -118,3 +118,5 @@ export const useLoader = () => {
     loading,
   };
 };
+
+export const useLoad = useLoader;

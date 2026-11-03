@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/core/contexts/auth.context';
-import { useLoader } from '@/core/hooks/useLoader';
+import { useLoad } from '@/core/hooks/useLoad';
 
 export const resolveProductId = (target) => {
   if (!target) return "";
@@ -123,17 +123,17 @@ export const restoreCartFromBackup = async ({
 export function useCheckoutSession({ cart, locations: locationModule, payments, users }) {
   const navigate = useNavigate();
   const { user, setUser } = useAuth();
-  const { loadOnly, loading: isProcessing } = useLoader();
+  const { load, loadOnly, loading: isProcessing } = useLoad();
 
   const {
-    items = [],
     pricing,
     shippingAddress,
     updateShippingAddress,
     processCheckout,
   } = cart || {};
+  const items = cart?.state || cart?.items || [];
 
-  const locations = useMemo(() => locationModule?.list || [], [locationModule?.list]);
+  const locations = useMemo(() => locationModule?.state || locationModule?.list || [], [locationModule?.state, locationModule?.list]);
 
   const [checkoutStep, setCheckoutStep] = useState(2);
   const [paymentMethod, setPaymentMethod] = useState("online");
@@ -142,11 +142,13 @@ export function useCheckoutSession({ cart, locations: locationModule, payments, 
   const [selectedAddressId, setSelectedAddressId] = useState(null);
 
   useEffect(() => {
-    locationModule?.fetchLocations?.();
+    if (locationModule) {
+      load(locationModule);
+    }
     try {
       localStorage.removeItem("torque_garage_addresses");
     } catch {}
-  }, [locationModule]);
+  }, [locationModule, load]);
 
   const savedAddresses = useMemo(() => {
     return combineSavedAddresses(user, storedAddresses);

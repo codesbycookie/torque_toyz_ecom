@@ -59,11 +59,24 @@ export const useOrderModule = () => {
 
   return {
     crud,
-    list,
-    current,
-    loading,
-    query,
-    pagination,
+    get state() {
+      return useOrderStore.getState().list || [];
+    },
+    get list() {
+      return this.state;
+    },
+    get current() {
+      return useOrderStore.getState().current;
+    },
+    get loading() {
+      return useOrderStore.getState().loading;
+    },
+    get query() {
+      return useOrderStore.getState().query;
+    },
+    get pagination() {
+      return useOrderStore.getState().pagination;
+    },
     fetch,
     reset,
     sortByColumn,

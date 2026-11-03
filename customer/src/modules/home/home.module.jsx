@@ -73,8 +73,18 @@ export const useHomeModule = (exported) => {
   return {
     crud,
     fetchHomeData,
-    data: store.data,
-    loading: store.loading,
-    error: store.error,
+    fetch: fetchHomeData,
+    get state() {
+      return useHomeStore.getState().data;
+    },
+    get data() {
+      return useHomeStore.getState().data;
+    },
+    get loading() {
+      return useHomeStore.getState().loading;
+    },
+    get error() {
+      return useHomeStore.getState().error;
+    },
   };
 };

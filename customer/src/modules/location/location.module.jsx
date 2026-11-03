@@ -35,8 +35,21 @@ export const useLocationModule = () => {
 
   return {
     crud,
-    list,
-    loading,
+    get state() {
+      return useLocationStore.getState().list || [];
+    },
+    get list() {
+      return this.state;
+    },
+    get current() {
+      return useLocationStore.getState().current;
+    },
+    get loading() {
+      return useLocationStore.getState().loading;
+    },
+    get query() {
+      return useLocationStore.getState().query;
+    },
     fetchLocations,
     getAll: fetchLocations,
     getOne: (id) => crud.getOne?.(id),

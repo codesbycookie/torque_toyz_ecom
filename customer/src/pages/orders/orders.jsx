@@ -48,6 +48,7 @@ import {
   CreditCard,
 } from "lucide-react";
 import { useApi } from "@/core/contexts/api.context";
+import { useLoad } from "@/core/hooks/useLoad";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -80,9 +81,10 @@ const TIME_OPTIONS = [
 export default function Orders() {
   const navigate = useNavigate();
   const { orders, payments } = useApi();
+  const { loadOnly, loading: isLoadLoading } = useLoad();
 
-  const orderList = orders.list || [];
-  const isLoading = Boolean(orders.loading);
+  const orderList = orders.state || orders.list || [];
+  const isLoading = Boolean(orders.loading) || isLoadLoading;
   const pagination = orders.pagination || {
     page: 1,
     limit: 10,
@@ -123,9 +125,9 @@ export default function Orders() {
         status: activeStatus !== "all" ? activeStatus : undefined,
       };
 
-      orders.getMine(queryParams);
+      loadOnly(() => orders.getMine(queryParams));
     },
-    [sort, selectedStatus, search]
+    [sort, selectedStatus, search, loadOnly]
   );
 
   // Initial load

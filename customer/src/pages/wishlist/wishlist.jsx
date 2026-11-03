@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Trash2, Search } from 'lucide-react';
+import { useLoad } from "@/core/hooks/useLoad";
 import {
   WishlistSummaryHeader,
   WishlistControlsBar,
@@ -39,9 +40,10 @@ import {
 export default function Wishlist() {
   const navigate = useNavigate();
   const { wishlist, cart } = useApi();
+  const { load, loading: isLoadLoading } = useLoad();
 
   // Reactive Wishlist Module
-  const list = wishlist.list || [];
+  const list = wishlist.state || wishlist.list || [];
   const loading = wishlist.loading || {};
 
   // Filter & Layout Controls
@@ -58,10 +60,9 @@ export default function Wishlist() {
   const [isMovingAll, setIsMovingAll] = useState(false);
   const [addingProductIds, setAddingProductIds] = useState([]);
 
-  // Fetch initial wishlist
+  // Fetch initial wishlist using useLoad
   useEffect(() => {
-    wishlist.fetchAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    load(wishlist);
   }, []);
 
   // Compute Categories available in Wishlist

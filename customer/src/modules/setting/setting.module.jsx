@@ -68,6 +68,12 @@ export const useSettingModule = (exported) => {
 
   return {
     crud,
+    get state() {
+      return useSettingStore.getState().current;
+    },
+    get current() {
+      return useSettingStore.getState().current;
+    },
     get values() {
       return useSettingStore.getState().current;
     },
@@ -75,6 +81,7 @@ export const useSettingModule = (exported) => {
       return useSettingStore.getState().loading;
     },
     setCurrent,
+    fetch: fetchPublic,
     fetchPublic,
     getSetting: (key) => current?.[key],
     openView,

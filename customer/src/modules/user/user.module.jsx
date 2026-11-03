@@ -100,6 +100,15 @@ export const useUserModule = () => {
 
   return {
     ...crud,
+    get state() {
+      return useUserStore.getState().list || [];
+    },
+    get list() {
+      return this.state;
+    },
+    get current() {
+      return useUserStore.getState().current;
+    },
     saveUserAddress,
     updateUserAddress,
     saveAddress: saveUserAddress,

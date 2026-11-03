@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBreadcrumb } from "@/core/contexts/breadcrumb.context";
+import { useLoad } from "@/core/hooks/useLoad";
 import {
   Heart,
   ShoppingCart,
@@ -30,15 +31,15 @@ export default function ProductDetail() {
     getRecommendedFor,
   } = useEcom();
   const { setCustomBreadcrumbs } = useBreadcrumb();
+  const { loadOnly, loading: isProductLoading } = useLoad();
 
   const [selectedImage, setSelectedImage] = useState(0);
-  const [loading, setLoading] = useState(true);
 
   // Get product from module
   const product = products.current;
   const storeLoading = products.loading;
 
-  const wishlistItems = wishlist.list || [];
+  const wishlistItems = wishlist.state || wishlist.list || [];
   const isWishlisted = Boolean(product?.is_in_wishlist) || wishlistItems.some((p) => p._id === product?._id);
 
   // Sync with global breadcrumb strip
@@ -62,19 +63,16 @@ export default function ProductDetail() {
   useEffect(() => {
     if (!slug) return;
 
-    setLoading(true);
-    products
-      .getBySlug(slug)
-      .then((data) => {
+    loadOnly(async () => {
+      try {
+        const data = await products.getBySlug(slug);
         if (data) {
           addRecentlyViewed(data);
         }
-      })
-      .catch(() => {
+      } catch {
         toast.error("Product not found");
-
-      })
-      .finally(() => setLoading(false));
+      }
+    });
   }, [slug]);
 
   // Reset selected image when product changes
@@ -85,7 +83,7 @@ export default function ProductDetail() {
     }
   }, [product?._id]);
 
-  if (loading || storeLoading?.getOne) {
+  if (isProductLoading || storeLoading?.getOne) {
     return <ProductDetailSkeleton />;
   }
 

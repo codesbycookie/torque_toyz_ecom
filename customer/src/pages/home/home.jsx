@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/core/contexts/auth.context";
 import { useApi } from "@/core/contexts/api.context";
 import { useEcom } from "@/core/contexts/ecom.context";
+import { useLoad } from "@/core/hooks/useLoad";
 import {
   AmazonProductCard,
   AmazonProductCardSkeleton,
@@ -73,14 +74,16 @@ export default function Home() {
   const { recentlyViewed } = useEcom();
   const navigate = useNavigate();
   const location = useLocation();
+  const { load, loading: isHomeLoadLoading } = useLoad();
 
   const [activeSlide, setActiveSlide] = useState(0);
 
-  const { data: homeData, loading, fetchHomeData } = home;
+  const homeData = home.state || home.data;
+  const loading = home.loading || isHomeLoadLoading;
 
-  // Single unified API fetch on mount or user transition
+  // Unified API fetch via useLoad
   useEffect(() => {
-    fetchHomeData();
+    load(home);
   }, [user?._id]);
 
   // Clean data slices strictly populated from single home endpoint

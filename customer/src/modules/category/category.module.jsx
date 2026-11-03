@@ -47,11 +47,24 @@ export const useCategoryModule = () => {
 
   return {
     crud,
-    list,
-    current,
-    loading,
-    query,
-    pagination,
+    get state() {
+      return useCategoryStore.getState().list || [];
+    },
+    get list() {
+      return this.state;
+    },
+    get current() {
+      return useCategoryStore.getState().current;
+    },
+    get loading() {
+      return useCategoryStore.getState().loading || {};
+    },
+    get query() {
+      return useCategoryStore.getState().query || {};
+    },
+    get pagination() {
+      return useCategoryStore.getState().pagination || {};
+    },
     getAll: (params) => fetch(params),
     getOne: (id) => crud.getOne?.(id),
     fetch,

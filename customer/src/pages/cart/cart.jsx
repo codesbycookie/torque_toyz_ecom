@@ -17,6 +17,7 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 import { Trash2, ArrowLeft } from "lucide-react";
+import { useLoad } from "@/core/hooks/useLoad";
 import {
   CartStepper,
   CartItemCard,
@@ -28,15 +29,15 @@ import {
 export default function Cart() {
   const navigate = useNavigate();
   const { cart, wishlist } = useApi();
-  const { items = [], updateQuantity, removeFromCart, pricing, fetchCart, clearCart, loading } = cart;
+  const { state: items = [], updateQuantity, removeFromCart, pricing, clearCart, loading: isCartStoreLoading } = cart;
   const { addProduct: addToWishlist } = wishlist;
+  const { load, loading: isLoadLoading } = useLoad();
 
   const [isUpdatingId, setIsUpdatingId] = useState(null);
   const [isClearing, setIsClearing] = useState(false);
 
   useEffect(() => {
-    fetchCart();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    load(cart);
   }, []);
 
   const handleUpdateQuantity = async (productId, newQuantity) => {
