@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/core/contexts/auth.context";
 import { useApi } from "@/core/contexts/api.context";
 import { useEcom } from "@/core/contexts/ecom.context";
-import { useLoad } from "@/core/hooks/useLoad";
+import { useLoad, useLoader } from "@/core/hooks/useLoad";
 import {
   AmazonProductCard,
   AmazonProductCardSkeleton,

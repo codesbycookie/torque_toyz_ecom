@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useApi } from "@/core/contexts/api.context";
-import { useLoad } from "@/core/hooks/useLoad";
+import { useLoad, useLoader } from "@/core/hooks/useLoad";
 import {
   AmazonProductCard,
   AmazonProductCardSkeleton,

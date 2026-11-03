@@ -120,3 +120,5 @@ export const useLoader = () => {
 };
 
 export const useLoad = useLoader;
+
+export default useLoader;

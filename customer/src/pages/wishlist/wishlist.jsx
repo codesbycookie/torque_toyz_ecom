@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Trash2, Search } from 'lucide-react';
-import { useLoad } from "@/core/hooks/useLoad";
+import { useLoad, useLoader } from "@/core/hooks/useLoad";
 import {
   WishlistSummaryHeader,
   WishlistControlsBar,

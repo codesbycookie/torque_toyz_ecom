@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBreadcrumb } from "@/core/contexts/breadcrumb.context";
-import { useLoad } from "@/core/hooks/useLoad";
+import { useLoad, useLoader } from "@/core/hooks/useLoad";
 import {
   Heart,
   ShoppingCart,

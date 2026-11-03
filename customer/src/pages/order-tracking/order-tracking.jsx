@@ -51,7 +51,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useApi } from "@/core/contexts/api.context";
-import { useLoad } from "@/core/hooks/useLoad";
+import { useLoad, useLoader } from "@/core/hooks/useLoad";
 import { useBreadcrumb } from "@/core/contexts/breadcrumb.context";
 import { cn } from "@/lib/utils";
 

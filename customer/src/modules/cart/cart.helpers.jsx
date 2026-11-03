@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/core/contexts/auth.context';
-import { useLoad } from '@/core/hooks/useLoad';
+import { useLoad, useLoader } from '@/core/hooks/useLoad';
 
 export const resolveProductId = (target) => {
   if (!target) return "";

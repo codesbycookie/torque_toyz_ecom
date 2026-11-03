@@ -48,7 +48,7 @@ import {
   CreditCard,
 } from "lucide-react";
 import { useApi } from "@/core/contexts/api.context";
-import { useLoad } from "@/core/hooks/useLoad";
+import { useLoad, useLoader } from "@/core/hooks/useLoad";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 

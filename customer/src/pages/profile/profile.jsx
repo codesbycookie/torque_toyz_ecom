@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/core/contexts/auth.context';
 import { useApi } from '@/core/contexts/api.context';
-import { useLoad } from '@/core/hooks/useLoad';
+import { useLoad, useLoader } from '@/core/hooks/useLoad';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';

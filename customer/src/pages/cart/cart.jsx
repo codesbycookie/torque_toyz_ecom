@@ -17,7 +17,7 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 import { Trash2, ArrowLeft } from "lucide-react";
-import { useLoad } from "@/core/hooks/useLoad";
+import { useLoad, useLoader } from "@/core/hooks/useLoad";
 import {
   CartStepper,
   CartItemCard,
