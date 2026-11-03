@@ -1,6 +1,11 @@
 import fs from 'fs';
 import { execSync } from 'child_process';
 import dotenv from 'dotenv';
+import dns from 'node:dns';
+
+try {
+  dns.setServers(['8.8.8.8', '1.1.1.1']);
+} catch {}
 
 console.log('🔍 Starting environment & setup check...\n');
 

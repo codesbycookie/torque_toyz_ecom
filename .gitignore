@@ -13,6 +13,8 @@ customer/.env
 customer/logs
 customer/dumps
 
+node_modules
+
 
 git_stats.py
 git_summary.csv
