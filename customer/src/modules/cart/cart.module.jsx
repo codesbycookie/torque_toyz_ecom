@@ -120,8 +120,9 @@ export const useCartModule = (exported) => {
     }
 
     await pm.payOrder({
+      order: res,
       orderId: res._id || res.id,
-      rzpOrder: res.razorpay,
+      rzpOrder: res.razorpay || res.payment,
       prefill,
       onSuccess: async () => {
         toast.success("Payment successful!");

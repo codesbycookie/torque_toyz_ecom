@@ -203,8 +203,8 @@ export default function Orders() {
     try {
       setPayingOrderId(orderId);
       await payments.payOrder({
-        orderId,
-        rzpOrder: order.payment,
+        order,
+        rzpOrder: order.razorpay || order.payment,
         prefill: {
           name: order.shipping_address?.name,
           email: order.shipping_address?.email,

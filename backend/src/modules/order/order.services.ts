@@ -4,6 +4,7 @@ import Product from "@db/models/product.model.ts";
 import Location from "@db/models/location.model.ts";
 import Setting from "@db/models/setting.model.ts";
 import Payment from "@db/models/payment.model.ts";
+import { createPaymentOrder } from "@modules/payment/payment.services.ts";
 import { dynamicFilter } from "@core/constants/dynamicfilter.constant.ts";
 import { Role } from "@typings/auth.types.js";
 import { ApiError } from "@core/errors/api.error.ts";
@@ -106,7 +107,30 @@ export const createOrder = async (userId: string, data: CreateOrderPayload) => {
     items.map((i: IOrderItem) => Product.findByIdAndUpdate(i.product, { $inc: { stock: -i.quantity } }))
   );
 
-  return enhanceOrder(order);
+  const enhanced = await enhanceOrder(order);
+
+  if (data.payment_method === "online") {
+    try {
+      const razorpayData = await createPaymentOrder(String(order._id));
+      const orderObj = typeof (enhanced as any).toObject === "function" ? (enhanced as any).toObject() : enhanced;
+      return {
+        ...orderObj,
+        razorpay: razorpayData,
+        payment: {
+          ...orderObj.payment,
+          razorpay_order_id: razorpayData.razorpay_order_id,
+          key_id: razorpayData.key_id,
+          amount: razorpayData.amount,
+          currency: razorpayData.currency,
+        },
+      };
+    } catch (paymentErr) {
+      console.error("Failed to initialize razorpay order during createOrder:", paymentErr);
+      return enhanced;
+    }
+  }
+
+  return enhanced;
 };
 
 export const getAllOrders = async (queries: Record<string, unknown>, role?: Role) => {

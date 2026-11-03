@@ -103,8 +103,8 @@ export default function OrderTracking() {
     try {
       setIsPayingOrder(true);
       await payments.payOrder({
-        orderId,
-        rzpOrder: orderDetails.payment,
+        order: orderDetails,
+        rzpOrder: orderDetails.razorpay || orderDetails.payment,
         prefill: {
           name: orderDetails.shipping_address?.name,
           email: orderDetails.shipping_address?.email,

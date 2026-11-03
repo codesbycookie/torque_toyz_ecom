@@ -400,6 +400,13 @@ export const checkoutCart = async (
       return {
         ...orderObj,
         razorpay: razorpayData,
+        payment: {
+          ...orderObj.payment,
+          razorpay_order_id: razorpayData.razorpay_order_id,
+          key_id: razorpayData.key_id,
+          amount: razorpayData.amount,
+          currency: razorpayData.currency,
+        },
       };
     } catch (paymentErr) {
       console.error("Failed to initialize razorpay order during checkout:", paymentErr);

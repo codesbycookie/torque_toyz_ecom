@@ -28,19 +28,16 @@ export const usePaymentModule = () => {
   };
 
   const payOrder = async ({
-    orderId,
+    order,
     rzpOrder,
     prefill = {},
     onSuccess,
     onFailure,
     onDismiss,
   }) => {
-    let orderData = rzpOrder;
-    if (!orderData) {
-      orderData = await createPaymentOrder(orderId);
-    }
-    if (!orderData || !orderData.key_id) {
-      throw new Error("Online payment gateway is temporarily unavailable. Please try again later.");
+    const orderData = rzpOrder || order?.razorpay || order?.payment;
+    if (!orderData || !orderData.key_id || !orderData.razorpay_order_id) {
+      throw new Error("Payment gateway details not found for this order. Please try again or refresh.");
     }
 
     return startRazorpayPayment({
