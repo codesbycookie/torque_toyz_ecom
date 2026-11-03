@@ -49,28 +49,12 @@ export const useOrderModule = () => {
     return crud.getMine(nextQuery);
   };
 
-  const getOne = async (id) => {
-    const res = await crud.getOne(id, { __options: { toast: false } });
-    const data = res?.data || res || null;
-    useOrderStore.getState().setCurrent(data);
-    return data;
+  const getOne = (id) => {
+    return crud.getOne(id, { __options: { toast: false } });
   };
 
-  const cancelOrder = async (id, note = "Cancelled by customer") => {
-    try {
-      const res = await crud.updateStatus(id, { status: "cancelled", note });
-      const data = res?.data || res;
-      if (data) {
-        useOrderStore.getState().setCurrent(data);
-        if (typeof useOrderStore.getState().update === "function") {
-          useOrderStore.getState().update(id, data);
-        }
-      }
-      return data;
-    } catch (err) {
-      console.error("Failed to cancel order", err);
-      throw err;
-    }
+  const cancelOrder = (id, note = "Cancelled by customer") => {
+    return crud.updateStatus(id, { status: "cancelled", note });
   };
 
   return {

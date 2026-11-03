@@ -87,25 +87,10 @@ export default function OrderTracking() {
   const handleCancelOrder = async () => {
     if (!orderDetails) return;
     const orderId = orderDetails._id || orderDetails.id;
-    const wasPaid =
-      orderDetails.payment?.status === "paid" ||
-      orderDetails.payment?.status === "refund_pending";
-
     try {
       setIsCancelling(true);
       await orders.cancelOrder(orderId, cancelReason);
-      if (wasPaid) {
-        toast.success("Order cancelled successfully. Refund pending.");
-      } else {
-        toast.success("Order cancelled successfully");
-      }
-      try {
-        await orders.getOne(orderId);
-      } catch {
-        // ignore
-      }
-    } catch {
-      toast.error("Failed to cancel order");
+      await orders.getOne(orderId);
     } finally {
       setIsCancelling(false);
     }

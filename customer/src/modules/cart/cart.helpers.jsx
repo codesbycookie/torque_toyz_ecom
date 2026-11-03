@@ -100,27 +100,23 @@ export const restoreCartFromBackup = async ({
   cartModule,
   ordersModule,
 }) => {
-  try {
-    if (orderId && ordersModule?.cancelOrder) {
-      await ordersModule.cancelOrder(orderId, errorMessage || "Online payment incomplete");
-    }
+  if (orderId && ordersModule?.cancelOrder) {
+    await ordersModule.cancelOrder(orderId, errorMessage || "Online payment incomplete");
+  }
 
-    await cartModule.clearCart();
+  await cartModule.clearCart();
 
-    if (cartBackup && cartBackup.length > 0) {
-      for (const item of cartBackup) {
-        const productId = resolveProductId(item);
-        if (productId) {
-          await cartModule.addToCart(productId, item.quantity);
-        }
+  if (cartBackup && cartBackup.length > 0) {
+    for (const item of cartBackup) {
+      const productId = resolveProductId(item);
+      if (productId) {
+        await cartModule.addToCart(productId, item.quantity);
       }
     }
+  }
 
-    if (shippingAddress) {
-      await cartModule.updateShippingAddress(shippingAddress);
-    }
-  } catch (err) {
-    console.error("Failed to restore cart from backup:", err);
+  if (shippingAddress) {
+    await cartModule.updateShippingAddress(shippingAddress);
   }
 };
 
@@ -184,18 +180,16 @@ export function useCheckoutSession({ cart, locations: locationModule, payments, 
     if (loc && !loc.deliverable) {
       toast.error(`Notice: Deliveries to ${loc.state} are currently restricted. You cannot proceed until a deliverable address is selected.`);
     } else if (addr.state && (addr.zip || addr.pincode)) {
-      try {
-        const stateId = loc?._id || addr.state;
-        if (updateShippingAddress) {
-          await updateShippingAddress({
-            door: addr.door || "",
-            street: addr.street || "",
-            city: addr.city || "",
-            state: stateId,
-            pincode: Number(addr.zip || addr.pincode) || 0,
-          });
-        }
-      } catch {}
+      const stateId = loc?._id || addr.state;
+      if (updateShippingAddress) {
+        await updateShippingAddress({
+          door: addr.door || "",
+          street: addr.street || "",
+          city: addr.city || "",
+          state: stateId,
+          pincode: Number(addr.zip || addr.pincode) || 0,
+        });
+      }
     }
   };
 
@@ -220,12 +214,8 @@ export function useCheckoutSession({ cart, locations: locationModule, payments, 
     };
 
     if (user?._id && users?.saveUserAddress) {
-      try {
-        const updatedUser = await users.saveUserAddress(user, cleanedAddr);
-        if (updatedUser) setUser(updatedUser);
-      } catch (err) {
-        console.error("Failed to persist address to user account:", err);
-      }
+      const updatedUser = await users.saveUserAddress(user, cleanedAddr);
+      if (updatedUser) setUser(updatedUser);
     }
 
     const exists = storedAddresses.some((a) => (a.id || a._id) === (cleanedAddr.id || cleanedAddr._id));
@@ -245,12 +235,8 @@ export function useCheckoutSession({ cart, locations: locationModule, payments, 
 
   const handleDeleteAddress = async (addrId) => {
     if (user?._id && users?.deleteUserAddress) {
-      try {
-        const updatedUser = await users.deleteUserAddress(user, addrId);
-        if (updatedUser) setUser(updatedUser);
-      } catch (err) {
-        console.error("Failed to delete address from user account:", err);
-      }
+      const updatedUser = await users.deleteUserAddress(user, addrId);
+      if (updatedUser) setUser(updatedUser);
     }
 
     const filtered = storedAddresses.filter((a) => (a.id || a._id) !== addrId);
@@ -280,19 +266,15 @@ export function useCheckoutSession({ cart, locations: locationModule, payments, 
       toast.error(`Cannot proceed: Delivery is restricted in ${selectedLoc?.state || "the selected state"}. Please choose a deliverable address.`);
       return;
     }
-    try {
-      setIsUpdatingAddress(true);
-      const address = formatAddressForPayload(selectedAddress, selectedLoc);
-      if (updateShippingAddress) {
-        await updateShippingAddress(address);
-      }
-      setCheckoutStep(3);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch {
-      toast.error("Failed to update shipping address");
-    } finally {
-      setIsUpdatingAddress(false);
+
+    setIsUpdatingAddress(true);
+    const address = formatAddressForPayload(selectedAddress, selectedLoc);
+    if (updateShippingAddress) {
+      await updateShippingAddress(address);
     }
+    setCheckoutStep(3);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setIsUpdatingAddress(false);
   };
 
   const { subtotal = 0, tax = 0, shipping_cost: shipping = 0, total = 0 } = pricing || {};
@@ -317,29 +299,24 @@ export function useCheckoutSession({ cart, locations: locationModule, payments, 
 
     const currentAddress = formatAddressForPayload(selectedAddress, selectedLoc);
 
-    try {
-      await loadOnly(() =>
-        processCheckout({
-          paymentMethod,
-          address: currentAddress,
-          prefill: {
-            name: selectedAddress?.name || `${selectedAddress?.firstName || ""} ${selectedAddress?.lastName || ""}`.trim() || user?.name || "Customer",
-            email: selectedAddress?.email || user?.email || "customer@torquetoyz.com",
-            phone: selectedAddress?.phone || user?.phone || "9999999999",
-          },
-          paymentsModule: payments,
-          onSuccess: (order) => {
-            navigate(`/orders/${order._id || order.id}`);
-          },
-          onPendingOnline: (order) => {
-            navigate(`/orders/${order._id || order.id}`);
-          },
-        })
-      );
-    } catch (err) {
-      console.error("Checkout submission error:", err);
-      toast.error(err?.response?.data?.message || err?.message || "Failed to place order. Please try again.");
-    }
+    await loadOnly(() =>
+      processCheckout({
+        paymentMethod,
+        address: currentAddress,
+        prefill: {
+          name: selectedAddress?.name || `${selectedAddress?.firstName || ""} ${selectedAddress?.lastName || ""}`.trim() || user?.name || "Customer",
+          email: selectedAddress?.email || user?.email || "customer@torquetoyz.com",
+          phone: selectedAddress?.phone || user?.phone || "9999999999",
+        },
+        paymentsModule: payments,
+        onSuccess: (order) => {
+          navigate(`/orders/${order._id || order.id}`);
+        },
+        onPendingOnline: (order) => {
+          navigate(`/orders/${order._id || order.id}`);
+        },
+      })
+    );
   };
 
   return {

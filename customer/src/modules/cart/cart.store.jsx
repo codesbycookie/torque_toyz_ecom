@@ -6,7 +6,6 @@ const generateUUID = () => {
       return crypto.randomUUID();
     } catch {}
   }
-  // Safe RFC4122 v4 fallback for non-secure contexts
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
     const v = c === "x" ? r : (r & 0x3) | 0x8;
@@ -69,6 +68,28 @@ useCartStore.setState({
       return newId;
     }
     return existing;
+  },
+  set: (cartData) => {
+    const cleanCart =
+      cartData && typeof cartData === "object" && !Array.isArray(cartData) && cartData.items
+        ? cartData
+        : { items: Array.isArray(cartData) ? cartData : [], pricing: initialCart.pricing, shipping_address: null };
+    useCartStore.setState({
+      cart: cleanCart,
+      current: cleanCart,
+      list: cleanCart.items || [],
+    });
+  },
+  setCurrent: (cartData) => {
+    const cleanCart =
+      cartData && typeof cartData === "object" && !Array.isArray(cartData) && cartData.items
+        ? cartData
+        : initialCart;
+    useCartStore.setState({
+      cart: cleanCart,
+      current: cleanCart,
+      list: cleanCart.items || [],
+    });
   },
   setCart: (cartData) => {
     const cleanCart = cartData || initialCart;

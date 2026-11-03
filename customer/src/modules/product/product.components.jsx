@@ -98,14 +98,11 @@ export function CartQuantityControl({
     try {
       setIsUpdating(true);
       await cart.addToCart(product, 1);
-      toast.success(`${product.name} added to cart`);
       if (onAddToCart) {
         try {
           await onAddToCart(product);
         } catch {}
       }
-    } catch {
-      toast.error("Failed to add to cart");
     } finally {
       setIsUpdating(false);
     }
@@ -122,8 +119,6 @@ export function CartQuantityControl({
     try {
       setIsUpdating(true);
       await cart.updateQuantity(product, count + 1);
-    } catch {
-      toast.error("Failed to update cart");
     } finally {
       setIsUpdating(false);
     }
@@ -137,12 +132,9 @@ export function CartQuantityControl({
       setIsUpdating(true);
       if (count <= 1) {
         await cart.removeFromCart(product);
-        toast.success(`Removed ${product.name} from cart`);
       } else {
         await cart.updateQuantity(product, count - 1);
       }
-    } catch {
-      toast.error("Failed to update cart");
     } finally {
       setIsUpdating(false);
     }

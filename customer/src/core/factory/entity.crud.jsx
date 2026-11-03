@@ -14,6 +14,12 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
     submit: (entity) => `${camelToTitle(entity)} submitted for approval`,
     branchApprove: (entity, res) => `Order successfully ${res?.branchAdminApproval?.status}`,
     superAdminApprove: (entity, res) => `Order successfully ${res?.superAdminApproval?.status}`,
+    updateStatus: (entity, res, args) => {
+      if (args?.[1]?.status === 'cancelled') {
+        return `${camelToTitle(entity)} cancelled successfully`;
+      }
+      return `${camelToTitle(entity)} status updated successfully`;
+    },
   };
 
   const defaultMessages = {
@@ -22,13 +28,22 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
     delete: 'deleted successfully',
     erase: 'deleted permanently',
     retrieve: 'retrieved successfully',
+    addItem: 'added to cart',
+    updateQuantity: 'cart updated',
+    removeItem: 'removed from cart',
+    updateAddress: 'shipping address updated',
+    clear: 'cleared successfully',
+    addProduct: 'added to wishlist',
+    removeProduct: 'removed from wishlist',
+    updateStatus: 'status updated successfully',
+    updatePaymentStatus: 'payment status updated successfully',
   };
 
   const DOWNLOAD_KEYS = ['download', 'exportCsv', 'exportXlsx', 'exportPdf', 'exportMarksheetCsv'];
-  const SET_KEYS = ['getAll', 'getMine'];
-  const ADD_KEYS = ['create'];
-  const UPDATE_KEYS = ['edit', 'setActiveStatus', 'toggleStatus', 'branchApprove', 'branchAdminApprove', 'superAdminApprove', 'submit'];
-  const DELETE_KEYS = ['delete'];
+  const SET_KEYS = ['getAll', 'getMine', 'get', 'getBySlug', 'getProductBySlug', 'getOne'];
+  const ADD_KEYS = ['create', 'addItem', 'addProduct'];
+  const UPDATE_KEYS = ['edit', 'setActiveStatus', 'toggleStatus', 'branchApprove', 'branchAdminApprove', 'superAdminApprove', 'submit', 'updateQuantity', 'updateAddress', 'update', 'updateStatus', 'updatePaymentStatus'];
+  const DELETE_KEYS = ['delete', 'removeItem', 'removeProduct', 'clear'];
   const RETRIEVE_KEYS = ['retrieve'];
   const ERASE_KEYS = ['erase'];
 
@@ -125,36 +140,52 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
         const data = res?.data;
 
         if (SET_KEYS.includes(key)) {
-          store?.set?.(data || []);
+          if (Array.isArray(data)) {
+            store?.set?.(data);
+          } else if (data && typeof data === 'object' && (data.items || data.products)) {
+            store?.set?.(data);
+            store?.setCurrent?.(data);
+          } else {
+            store?.setCurrent?.(data);
+          }
           if (res?.pagination) {
             store?.setPagination?.(res.pagination);
           }
         }
 
         if (ADD_KEYS.includes(key) && !callOptions.skipStore) {
-          store?.add?.(data);
+          if (data && typeof data === 'object' && !Array.isArray(data) && (data.items || data.products)) {
+            store?.set?.(data);
+            store?.setCurrent?.(data);
+          } else {
+            store?.add?.(data);
+          }
         }
 
         if (UPDATE_KEYS.includes(key)) {
-          store?.update?.(args[0], data);
-          store?.setCurrent?.(data);
+          if (data && typeof data === 'object' && !Array.isArray(data) && (data.items || data.products)) {
+            store?.set?.(data);
+            store?.setCurrent?.(data);
+          } else {
+            store?.update?.(args[0], data);
+            store?.setCurrent?.(data);
+          }
         }
 
         if (DELETE_KEYS.includes(key)) {
-          const role = getRole?.();
-
-          if (typeof getRole !== 'function' && process.env.NODE_ENV !== 'production') {
-
-
-            console.warn(
-              `[loom] "${entity}" has a delete action but no getRole() was provided; defaulting to permanent removal from the store.`
-            );
-          }
-
-          if (role !== 'super_admin') {
-            store?.remove?.(args[0]);
+          if (data && typeof data === 'object' && !Array.isArray(data) && (data.items || data.products)) {
+            store?.set?.(data);
+            store?.setCurrent?.(data);
+          } else if (key === 'clear') {
+            store?.set?.([]);
+            store?.setCurrent?.(null);
           } else {
-            store?.update?.(args[0], { deleted: true, active: false });
+            const role = getRole?.();
+            if (role !== 'super_admin') {
+              store?.remove?.(args[0]);
+            } else {
+              store?.update?.(args[0], { deleted: true, active: false });
+            }
           }
         }
 
@@ -169,7 +200,7 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
         const shouldToast = callOptions.toast !== false;
 
         if (shouldToast) {
-          const customMessage = customtoasts[key]?.(entity, data);
+          const customMessage = customtoasts[key]?.(entity, data, args);
           const message =
             customMessage !== undefined && customMessage !== null
               ? customMessage

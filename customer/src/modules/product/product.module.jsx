@@ -48,9 +48,7 @@ export const useProductModule = () => {
 
   const getBySlug = async (slug) => {
     const res = await crud.getBySlug(slug, { __options: { toast: false } });
-    const data = res?.data || res;
-    useProductStore.getState().setCurrent(data);
-    return data;
+    return res?.data || res;
   };
 
   const getFeatured = (limit = 8) => {

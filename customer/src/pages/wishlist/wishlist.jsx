@@ -175,25 +175,15 @@ export default function Wishlist() {
   // Single Actions
   const handleAddToCart = async (product) => {
     if (product.stock <= 0) return;
-    try {
-      setAddingProductIds((prev) => [...prev, product._id]);
-      await cart.addToCart(product);
-      setSelectedIds((prev) => prev.filter((id) => id !== product._id));
-      toast.success(`${product.name} added to cart!`);
-    } catch {
-      toast.error('Failed to add product to cart');
-    } finally {
-      setAddingProductIds((prev) => prev.filter((id) => id !== product._id));
-    }
+    setAddingProductIds((prev) => [...prev, product._id]);
+    await cart.addToCart(product);
+    setSelectedIds((prev) => prev.filter((id) => id !== product._id));
+    setAddingProductIds((prev) => prev.filter((id) => id !== product._id));
   };
 
   const handleRemoveItem = async (productId) => {
-    try {
-      await wishlist.removeProduct(productId);
-      setSelectedIds((prev) => prev.filter((id) => id !== productId));
-    } catch {
-      // Handled in module
-    }
+    await wishlist.removeProduct(productId);
+    setSelectedIds((prev) => prev.filter((id) => id !== productId));
   };
 
   // Batch Operations
@@ -204,34 +194,22 @@ export default function Wishlist() {
       return;
     }
 
-    try {
-      setIsBatchProcessing(true);
-      for (const prod of inStockSelected) {
-        await cart.addToCart(prod);
-        await wishlist.removeProduct(prod._id);
-      }
-      setSelectedIds([]);
-      toast.success(`Moved ${inStockSelected.length} items to cart!`);
-    } catch {
-      toast.error('Failed to move selected items to cart');
-    } finally {
-      setIsBatchProcessing(false);
+    setIsBatchProcessing(true);
+    for (const prod of inStockSelected) {
+      await cart.addToCart(prod);
+      await wishlist.removeProduct(prod._id);
     }
+    setSelectedIds([]);
+    setIsBatchProcessing(false);
   };
 
   const handleRemoveSelected = async () => {
-    try {
-      setIsBatchProcessing(true);
-      for (const id of selectedIds) {
-        await wishlist.removeProduct(id);
-      }
-      setSelectedIds([]);
-      toast.success('Removed selected items from wishlist');
-    } catch {
-      toast.error('Failed to remove selected items');
-    } finally {
-      setIsBatchProcessing(false);
+    setIsBatchProcessing(true);
+    for (const id of selectedIds) {
+      await wishlist.removeProduct(id);
     }
+    setSelectedIds([]);
+    setIsBatchProcessing(false);
   };
 
   const handleMoveAllInStockToCart = async () => {
@@ -241,29 +219,20 @@ export default function Wishlist() {
       return;
     }
 
-    try {
-      setIsMovingAll(true);
-      for (const prod of inStockItems) {
-        await cart.addToCart(prod);
-        await wishlist.removeProduct(prod._id);
-      }
-      setSelectedIds([]);
-      toast.success(`Moved all ${inStockItems.length} in-stock items to cart!`);
-    } catch {
-      toast.error('Failed to move items to cart');
-    } finally {
-      setIsMovingAll(false);
+    setIsMovingAll(true);
+    for (const prod of inStockItems) {
+      await cart.addToCart(prod);
+      await wishlist.removeProduct(prod._id);
     }
+    setSelectedIds([]);
+    setIsMovingAll(false);
   };
 
   const handleClearAll = async () => {
-    try {
-      setIsClearing(true);
-      await wishlist.clear();
-      setSelectedIds([]);
-    } finally {
-      setIsClearing(false);
-    }
+    setIsClearing(true);
+    await wishlist.clear();
+    setSelectedIds([]);
+    setIsClearing(false);
   };
 
   const isInitialLoading = loading?.global && list.length === 0;

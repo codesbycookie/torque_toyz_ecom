@@ -188,20 +188,8 @@ export default function Orders() {
   const handleCancelOrder = async (orderId) => {
     try {
       setCancellingOrderId(orderId);
-      const targetOrder = orderList.find((o) => (o._id || o.id) === orderId);
-      const wasPaid =
-        targetOrder?.payment?.status === "paid" ||
-        targetOrder?.payment?.status === "refund_pending";
-
       await orders.cancelOrder(orderId, cancelReason);
-      if (wasPaid) {
-        toast.success("Order cancelled successfully. Refund pending.");
-      } else {
-        toast.success("Order cancelled successfully");
-      }
       fetchBackendOrders(currentPage);
-    } catch {
-      toast.error("Failed to cancel order");
     } finally {
       setCancellingOrderId(null);
     }

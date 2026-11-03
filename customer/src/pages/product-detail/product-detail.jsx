@@ -120,7 +120,6 @@ export default function ProductDetail() {
   const handleAddToCart = () => {
     if (product) {
       cart.addToCart(product, 1);
-      toast.success(`${product.name} added to cart`);
     }
   };
 
