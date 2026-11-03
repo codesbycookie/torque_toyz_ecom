@@ -1,10 +1,12 @@
+import { useUI } from "@/core/contexts/ui.context";
 import { useProductStore } from "./product.store";
 import { createCrud } from "@/core/factory/entity.crud";
 import { apiurls } from "@/core/api/api.urls";
 import { createEntityQueryActions } from "@/core/utils/entity.util";
-import { apiRequest } from "@/core/api/api.request";
+import { modals } from "./product.modals";
 
 export const useProductModule = () => {
+  const { openModal } = useUI();
   const { products } = apiurls;
 
   const crud = createCrud({
@@ -27,13 +29,26 @@ export const useProductModule = () => {
   const query = useProductStore((s) => s.query);
   const pagination = useProductStore((s) => s.pagination);
 
+  const openView = (product) => {
+    return openModal(modals.view, { product });
+  };
+
+  const openCreate = () => {
+    return openModal(modals.create, {
+      submitFn: (data) => crud.create(data),
+    });
+  };
+
+  const openEdit = (product) => {
+    return openModal(modals.edit, {
+      product,
+      submitFn: (data) => crud.edit(product?._id || product?.id, data),
+    });
+  };
+
   const getBySlug = async (slug) => {
-    const base = import.meta.env.VITE_BASE_URL;
-    const url = `${base}/products/slug/${slug}`;
-
-    const res = await apiRequest("get", url);
+    const res = await crud.getBySlug(slug, { __options: { toast: false } });
     const data = res?.data || res;
-
     useProductStore.getState().setCurrent(data);
     return data;
   };
@@ -49,16 +64,16 @@ export const useProductModule = () => {
     loading,
     query,
     pagination,
-    getAll: (params) => fetch(params),
-    getOne: (id) => crud.getOne?.(id),
-    getBySlug,
-    getProductBySlug: getBySlug,
-    getFeatured,
     fetch,
     reset,
     sortByColumn,
-    filters: presets,
+    presets,
     getQuery,
-    setCurrent: (data) => useProductStore.getState().setCurrent(data),
+    getBySlug,
+    getFeatured,
+    openView,
+    openCreate,
+    openEdit,
+    modals,
   };
 };

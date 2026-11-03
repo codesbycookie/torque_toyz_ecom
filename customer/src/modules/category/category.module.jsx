@@ -1,9 +1,12 @@
+import { useUI } from "@/core/contexts/ui.context";
 import { useCategoryStore } from "./category.store";
 import { createCrud } from "@/core/factory/entity.crud";
 import { apiurls } from "@/core/api/api.urls";
 import { createEntityQueryActions } from "@/core/utils/entity.util";
+import { modals } from "./category.modals";
 
 export const useCategoryModule = () => {
+  const { openModal } = useUI();
   const { categories } = apiurls;
 
   const crud = createCrud({
@@ -25,6 +28,23 @@ export const useCategoryModule = () => {
   const query = useCategoryStore((s) => s.query || {});
   const pagination = useCategoryStore((s) => s.pagination || {});
 
+  const openView = (category) => {
+    return openModal(modals.view, { category });
+  };
+
+  const openCreate = () => {
+    return openModal(modals.create, {
+      submitFn: (data) => crud.create(data),
+    });
+  };
+
+  const openEdit = (category) => {
+    return openModal(modals.edit, {
+      category,
+      submitFn: (data) => crud.edit(category?._id || category?.id, data),
+    });
+  };
+
   return {
     crud,
     list,
@@ -37,5 +57,9 @@ export const useCategoryModule = () => {
     fetch,
     reset,
     getQuery,
+    openView,
+    openCreate,
+    openEdit,
+    modals,
   };
 };

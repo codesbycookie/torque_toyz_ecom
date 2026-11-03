@@ -1,6 +1,4 @@
-import { create } from "zustand";
-import { persist } from "zustand/middleware";
-
+import { createEntityStore } from "@/core/factory/entity.store";
 
 const generateUUID = () => {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -8,7 +6,7 @@ const generateUUID = () => {
       return crypto.randomUUID();
     } catch {}
   }
-  // Safe RFC4122 v4 fallback for non-secure contexts (e.g. mobile LAN IP over HTTP)
+  // Safe RFC4122 v4 fallback for non-secure contexts
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
     const v = c === "x" ? r : (r & 0x3) | 0x8;
@@ -16,36 +14,77 @@ const generateUUID = () => {
   });
 };
 
-const useCartStore = create(
-  persist(
-    (set) => ({
-      cartId: null,
-      cart: {
-        items: [],
-        pricing: { subtotal: 0, tax: 0, total_weight: 0, shipping_cost: 0, total: 0 },
-        shipping_address: null,
-      },
-      loading: false,
-      
-      initCartId: () => {
-        set((state) => {
-          if (!state.cartId) {
-            return { cartId: generateUUID() };
-          }
-          return state;
-        });
-      },
-      
-      setCart: (cartData) => set({ cart: cartData }),
-      setLoading: (loading) => set({ loading }),
-      
-      clearCartId: () => set({ cartId: null }),
-    }),
-    {
-      name: "torque-cart-identity",
-      partialize: (state) => ({ cartId: state.cartId }), // Only persist cartId
+const getInitialCartId = () => {
+  if (typeof window === "undefined") return null;
+  let cartId = localStorage.getItem("torque-cart-id");
+  if (!cartId) {
+    const persisted = localStorage.getItem("torque-cart-identity");
+    if (persisted) {
+      try {
+        const parsed = JSON.parse(persisted);
+        cartId = parsed?.state?.cartId;
+      } catch {}
     }
-  )
-);
+  }
+  if (!cartId) {
+    cartId = generateUUID();
+    try {
+      localStorage.setItem("torque-cart-id", cartId);
+      localStorage.setItem(
+        "torque-cart-identity",
+        JSON.stringify({ state: { cartId } })
+      );
+    } catch {}
+  }
+  return cartId;
+};
+
+export const useCartStore = createEntityStore("cart");
+
+const initialCart = {
+  items: [],
+  pricing: { subtotal: 0, tax: 0, total_weight: 0, shipping_cost: 0, total: 0 },
+  shipping_address: null,
+};
+
+const initialCartId = getInitialCartId();
+
+useCartStore.setState({
+  cartId: initialCartId,
+  cart: initialCart,
+  current: initialCart,
+  list: [],
+  initCartId: () => {
+    const existing = useCartStore.getState().cartId;
+    if (!existing) {
+      const newId = generateUUID();
+      try {
+        localStorage.setItem("torque-cart-id", newId);
+        localStorage.setItem(
+          "torque-cart-identity",
+          JSON.stringify({ state: { cartId: newId } })
+        );
+      } catch {}
+      useCartStore.setState({ cartId: newId });
+      return newId;
+    }
+    return existing;
+  },
+  setCart: (cartData) => {
+    const cleanCart = cartData || initialCart;
+    useCartStore.setState({
+      cart: cleanCart,
+      current: cleanCart,
+      list: cleanCart.items || [],
+    });
+  },
+  clearCartId: () => {
+    try {
+      localStorage.removeItem("torque-cart-id");
+      localStorage.removeItem("torque-cart-identity");
+    } catch {}
+    useCartStore.setState({ cartId: null });
+  },
+});
 
 export default useCartStore;

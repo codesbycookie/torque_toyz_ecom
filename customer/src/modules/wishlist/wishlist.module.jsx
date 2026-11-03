@@ -1,13 +1,16 @@
 import { toast } from "sonner";
+import { useUI } from "@/core/contexts/ui.context";
 import { useWishlistStore } from "./wishlist.store";
 import { createCrud } from "@/core/factory/entity.crud";
 import { apiurls } from "@/core/api/api.urls";
+import { modals } from "./wishlist.modals";
 import {
   syncProductWishlistState,
   updateProductWishlistState,
 } from "./wishlist.helpers";
 
 export const useWishlistModule = () => {
+  const { openModal } = useUI();
   const { wishlist } = apiurls;
 
   const crud = createCrud({
@@ -20,6 +23,18 @@ export const useWishlistModule = () => {
   const list = useWishlistStore((s) => s.list || []);
   const current = useWishlistStore((s) => s.current);
   const loading = useWishlistStore((s) => s.loading);
+
+  const openClear = () => {
+    return openModal(modals.clear, {
+      submitFn: async () => {
+        await clear();
+      },
+    });
+  };
+
+  const openView = (product) => {
+    return openModal(modals.view, { product });
+  };
 
   const fetchAll = async () => {
     let res = null;
@@ -60,17 +75,16 @@ export const useWishlistModule = () => {
       useWishlistStore.getState().set(
         currentList.filter((p) => String(p._id || p.id || p) !== cleanId)
       );
+
       const res = await crud.removeProduct(cleanId, {
         __options: { toast: false },
       });
-      await fetchAll();
-      if (!options?.silent) {
+      if (!options.silent) {
         toast.success("Removed from wishlist");
       }
       return res;
     } catch (err) {
       updateProductWishlistState(cleanId, true);
-      await fetchAll();
       throw err;
     }
   };
@@ -110,5 +124,8 @@ export const useWishlistModule = () => {
     clear,
     toggle,
     isWishlisted,
+    openClear,
+    openView,
+    modals,
   };
 };

@@ -1,5 +1,5 @@
 import { useHomeStore } from "./home.store";
-import { apiRequest } from "@/core/api/api.request";
+import { createCrud } from "@/core/factory/entity.crud";
 import { apiurls } from "@/core/api/api.urls";
 import { useCategoryStore } from "@/modules/category/category.store";
 import { useProductStore } from "@/modules/product/product.store";
@@ -12,6 +12,13 @@ const CACHE_TTL_MS = 60 * 1000; // 1 minute fresh cache
 export const useHomeModule = (exported) => {
   const store = useHomeStore();
   const { setData, setLoading, setError } = store;
+
+  const crud = createCrud({
+    entity: "Home",
+    urls: apiurls.home,
+    store: useHomeStore.getState(),
+    getRole: () => null,
+  });
 
   const fetchHomeData = async (options = {}) => {
     const { force = false } = options;
@@ -26,7 +33,7 @@ export const useHomeModule = (exported) => {
       return currentData;
     }
 
-    // 2. If a request is already in-flight, return the existing promise (prevents multiple parallel requests)
+    // 2. If a request is already in-flight, return the existing promise
     if (inFlightPromise) {
       return inFlightPromise;
     }
@@ -36,10 +43,7 @@ export const useHomeModule = (exported) => {
       try {
         setLoading(true);
         setError(null);
-        const res = await apiRequest(
-          apiurls.home.get.method,
-          apiurls.home.get.url()
-        );
+        const res = await crud.get({ __options: { toast: false, error: false } });
         const result = res?.data || res || {};
 
         setData(result);
@@ -67,16 +71,10 @@ export const useHomeModule = (exported) => {
   };
 
   return {
-    get data() {
-      return useHomeStore.getState().data;
-    },
-    get loading() {
-      return useHomeStore.getState().loading;
-    },
-    get error() {
-      return useHomeStore.getState().error;
-    },
+    crud,
     fetchHomeData,
-    loadHomeData: fetchHomeData,
+    data: store.data,
+    loading: store.loading,
+    error: store.error,
   };
 };

@@ -23,8 +23,7 @@ import { CartQuantityControl } from "@/modules/product/product.components";
 export default function ProductDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const api = useApi();
-  const { products, wishlist, cart, settings } = api;
+  const { products, wishlist, cart, settings } = useApi();
   const {
     recentlyViewed,
     addRecentlyViewed,

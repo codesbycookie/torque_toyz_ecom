@@ -1,9 +1,12 @@
+import { useUI } from "@/core/contexts/ui.context";
 import { useLocationStore } from "./location.store";
 import { createCrud } from "@/core/factory/entity.crud";
 import { apiurls } from "@/core/api/api.urls";
 import { createEntityQueryActions } from "@/core/utils/entity.util";
+import { modals } from "./location.modals";
 
 export const useLocationModule = () => {
+  const { openModal } = useUI();
   const { locations } = apiurls;
 
   const crud = createCrud({
@@ -22,6 +25,10 @@ export const useLocationModule = () => {
   const list = useLocationStore((s) => s.list);
   const loading = useLocationStore((s) => s.loading);
 
+  const openView = (location) => {
+    return openModal(modals.view, { location });
+  };
+
   const fetchLocations = async (params = {}) => {
     return fetch(params);
   };
@@ -36,5 +43,7 @@ export const useLocationModule = () => {
     fetch,
     reset,
     getQuery,
+    openView,
+    modals,
   };
 };

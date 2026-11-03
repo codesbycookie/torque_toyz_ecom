@@ -9,8 +9,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { toast } from "sonner";
-import { apiRequest } from "@/core/api/api.request";
-import { apiurls } from "@/core/api/api.urls";
+import { useApi } from "@/core/contexts/api.context";
 import {
     Popover,
     PopoverContent,
@@ -1009,13 +1008,14 @@ export function PendingRefundsWarningBanner({ data, loading, onRefresh, onNaviga
     const { total_orders, total_refund_amount } = data.summary;
     const orders = data.orders || [];
 
+    const { orders: ordersModule } = useApi();
+
     const handleRefund = async (order) => {
         try {
             setProcessingId(order._id);
-            // Try updating order payment status directly to 'refunded' (acknowledge refund)
-            await apiRequest("patch", apiurls.orders.updatePaymentStatus.url(order._id), {
-                data: { status: "refunded" }
-            });
+            if (ordersModule?.crud?.updatePaymentStatus) {
+                await ordersModule.crud.updatePaymentStatus(order._id, { status: "refunded" });
+            }
             toast.success(`Refund acknowledged & marked as completed for ${order.code}`);
             if (onRefresh) onRefresh();
         } catch (err) {
@@ -1133,12 +1133,14 @@ export function PendingRefundsCard({ data, loading, onRefresh }) {
     const summary = data?.summary || { total_orders: 0, total_refund_amount: 0 };
     const orders = data?.orders || [];
 
+    const { orders: ordersModule } = useApi();
+
     const handleRefund = async (order) => {
         try {
             setProcessingId(order._id);
-            await apiRequest("patch", apiurls.orders.updatePaymentStatus.url(order._id), {
-                data: { status: "refunded" }
-            });
+            if (ordersModule?.crud?.updatePaymentStatus) {
+                await ordersModule.crud.updatePaymentStatus(order._id, { status: "refunded" });
+            }
             toast.success(`Refund acknowledged & marked as completed for ${order.code}`);
             if (onRefresh) onRefresh();
         } catch (err) {

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
@@ -28,25 +28,35 @@ import { cn } from "@/lib/utils";
 
 export default function Checkout() {
   const navigate = useNavigate();
-  const api = useApi();
-  const { user } = useAuth();
+  const { cart, locations: locationModule, payments, users } = useApi();
+  const { user, setUser } = useAuth();
   const { loadOnly, loading: isProcessing } = useLoader();
-  const { items = [], pricing, shippingAddress, updateShippingAddress, checkoutDraft, restoreCart } = api.cart;
-  const locations = useMemo(() => api.locations.list || [], [api.locations.list]);
+
+  const {
+    items = [],
+    pricing,
+    shippingAddress,
+    updateShippingAddress,
+    processCheckout,
+    combineSavedAddresses,
+    matchAddressLocation,
+    formatAddressForPayload,
+  } = cart;
+
+  const locations = useMemo(() => locationModule.list || [], [locationModule.list]);
 
   // Checkout Step state: 2 = Shipping Details, 3 = Payment & Order
   const [checkoutStep, setCheckoutStep] = useState(2);
   const [paymentMethod, setPaymentMethod] = useState("online"); // 'online' | 'cod'
   const [isUpdatingAddress, setIsUpdatingAddress] = useState(false);
 
-  // In-memory addresses for current checkout session (no localStorage)
+  // In-memory addresses for current checkout session
   const [storedAddresses, setStoredAddresses] = useState([]);
-
   const [selectedAddressId, setSelectedAddressId] = useState(null);
 
   // Load Locations / Deliverable States via location module
   useEffect(() => {
-    api.locations.fetchLocations();
+    locationModule.fetchLocations();
     try {
       localStorage.removeItem("torque_garage_addresses");
     } catch {
@@ -55,47 +65,12 @@ export default function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Compute combined saved addresses from profile and local storage
+  // Compute combined saved addresses from profile and local session via module helper
   const savedAddresses = useMemo(() => {
-    const combined = [...storedAddresses];
+    return combineSavedAddresses(user, storedAddresses);
+  }, [user, storedAddresses, combineSavedAddresses]);
 
-    if (user) {
-      if (Array.isArray(user.addresses)) {
-        user.addresses.forEach((ua) => {
-          const id = ua?._id ? String(ua._id) : (ua?.id ? String(ua.id) : "");
-          if (id && !combined.some((c) => String(c?._id || c?.id) === id)) {
-            combined.unshift({ ...ua, id, _id: id });
-          }
-        });
-      }
-
-      // Add default profile address if present
-      if (user.address && user.address.state && !combined.some((c) => String(c?.id || c?._id) === "profile_default")) {
-        const stateVal = typeof user.address.state === "object" ? String(user.address.state._id || "") : String(user.address.state);
-        combined.unshift({
-          id: "profile_default",
-          _id: "profile_default",
-          label: "Primary Profile",
-          name: user.name || "Default Contact",
-          firstName: user.name ? user.name.split(" ")[0] : "",
-          lastName: user.name ? user.name.split(" ").slice(1).join(" ") : "",
-          phone: user.phone || "",
-          email: user.email || "",
-          door: user.address.door || "",
-          street: user.address.street || "",
-          city: user.address.city || "",
-          state: stateVal,
-          zip: user.address.pincode ? String(user.address.pincode) : "",
-          pincode: user.address.pincode || 0,
-          isDefault: true,
-        });
-      }
-    }
-
-    return combined;
-  }, [user, storedAddresses]);
-
-  // Derive active selected address without setState in useEffect
+  // Derive active selected address
   const selectedAddress = useMemo(() => {
     if (selectedAddressId) {
       const match = savedAddresses.find((a) => (a.id || a._id) === selectedAddressId);
@@ -104,37 +79,17 @@ export default function Checkout() {
     if (savedAddresses.length > 0) {
       return (
         savedAddresses.find((a) => {
-          const loc =
-            locations.find((l) => String(l._id) === String(a.state)) ||
-            locations.find(
-              (l) =>
-                l.state?.trim().toLowerCase() ===
-                (a.stateName || a.state || "").trim().toLowerCase()
-            );
+          const loc = matchAddressLocation(a, locations);
           return loc && loc.deliverable;
         }) || savedAddresses[0]
       );
     }
     return null;
-  }, [selectedAddressId, savedAddresses, locations]);
+  }, [selectedAddressId, savedAddresses, locations, matchAddressLocation]);
 
   const selectedLoc = useMemo(() => {
-    if (!selectedAddress) return null;
-    const targetState = selectedAddress.stateName || selectedAddress.state;
-    return (
-      locations.find((l) => String(l._id) === String(selectedAddress.state)) ||
-      (targetState
-        ? locations.find((l) => l.state?.trim().toLowerCase() === String(targetState).trim().toLowerCase())
-        : null) ||
-      (targetState
-        ? locations.find((l) => l.state?.trim().toLowerCase().startsWith(String(targetState).trim().toLowerCase()))
-        : null) ||
-      (selectedAddress.city
-        ? locations.find((l) => l.state?.trim().toLowerCase().includes(String(selectedAddress.city).trim().toLowerCase()))
-        : null) ||
-      null
-    );
-  }, [locations, selectedAddress]);
+    return matchAddressLocation(selectedAddress, locations);
+  }, [selectedAddress, locations, matchAddressLocation]);
 
   const isStateDeliverable = selectedLoc ? selectedLoc.deliverable : true;
 
@@ -142,13 +97,7 @@ export default function Checkout() {
   const handleSelectAddress = async (addr) => {
     setSelectedAddressId(addr.id || addr._id);
 
-    const loc =
-      locations.find((l) => String(l._id) === String(addr.state)) ||
-      locations.find(
-        (l) =>
-          l.state?.trim().toLowerCase() ===
-          (addr.stateName || addr.state || "").trim().toLowerCase()
-      );
+    const loc = matchAddressLocation(addr, locations);
 
     if (loc && !loc.deliverable) {
       toast.error(`Notice: Deliveries to ${loc.state} are currently restricted. You cannot proceed until a deliverable address is selected.`);
@@ -173,13 +122,7 @@ export default function Checkout() {
     if (selectedAddress && locations.length > 0 && isStateDeliverable) {
       const currentState = shippingAddress?.state;
       const currentStateId = typeof currentState === "object" ? String(currentState?._id || "") : String(currentState || "");
-      const loc =
-        locations.find((l) => String(l._id) === String(selectedAddress.state)) ||
-        locations.find(
-          (l) =>
-            l.state?.trim().toLowerCase() ===
-            (selectedAddress.stateName || selectedAddress.state || "").trim().toLowerCase()
-        );
+      const loc = matchAddressLocation(selectedAddress, locations);
       const targetStateId = String(loc?._id || selectedAddress.state || "");
       if (!currentStateId || (targetStateId && currentStateId !== targetStateId)) {
         handleSelectAddress(selectedAddress);
@@ -190,23 +133,17 @@ export default function Checkout() {
 
   // Save new or edited address from modal popup
   const handleSaveAddress = async (newAddr) => {
-    const loc =
-      locations.find((l) => String(l._id) === String(newAddr.state)) ||
-      locations.find(
-        (l) =>
-          l.state?.trim().toLowerCase() ===
-          (newAddr.stateName || newAddr.state || "").trim().toLowerCase()
-      );
+    const loc = matchAddressLocation(newAddr, locations);
     const cleanedAddr = {
       ...newAddr,
       state: loc?._id ? String(loc._id) : newAddr.state,
       stateName: loc?.state || newAddr.stateName || "",
     };
 
-    // If authenticated, persist to user data in MongoDB
-    if (user?._id && api.users?.saveUserAddress) {
+    // If authenticated, persist to user data in MongoDB via user module
+    if (user?._id && users?.saveUserAddress) {
       try {
-        const updatedUser = await api.users.saveUserAddress(user, cleanedAddr);
+        const updatedUser = await users.saveUserAddress(user, cleanedAddr);
         if (updatedUser) {
           setUser(updatedUser);
         }
@@ -232,9 +169,9 @@ export default function Checkout() {
 
   // Delete saved address
   const handleDeleteAddress = async (addrId) => {
-    if (user?._id && api.users?.deleteUserAddress) {
+    if (user?._id && users?.deleteUserAddress) {
       try {
-        const updatedUser = await api.users.deleteUserAddress(user, addrId);
+        const updatedUser = await users.deleteUserAddress(user, addrId);
         if (updatedUser) {
           setUser(updatedUser);
         }
@@ -264,12 +201,7 @@ export default function Checkout() {
       return;
     }
 
-    const stateToUse =
-      selectedLoc?._id ||
-      selectedAddress.state ||
-      (typeof shippingAddress?.state === "object" ? shippingAddress?.state?._id : shippingAddress?.state);
-
-    if (!stateToUse) {
+    if (!selectedLoc || !selectedAddress.state) {
       toast.error("Please select or edit your shipping address to specify a State.");
       return;
     }
@@ -281,13 +213,7 @@ export default function Checkout() {
 
     try {
       setIsUpdatingAddress(true);
-      const address = {
-        door: selectedAddress.door ? selectedAddress.door.trim() : undefined,
-        street: selectedAddress.street ? selectedAddress.street.trim() : undefined,
-        city: selectedAddress.city ? selectedAddress.city.trim() : undefined,
-        state: String(stateToUse),
-        pincode: Number(selectedAddress.zip || selectedAddress.pincode),
-      };
+      const address = formatAddressForPayload(selectedAddress, selectedLoc);
       await updateShippingAddress(address);
       setCheckoutStep(3);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -301,7 +227,7 @@ export default function Checkout() {
   const { subtotal = 0, tax = 0, shipping_cost: shipping = 0, total = 0 } = pricing || {};
   const grandTotal = total > 0 ? total : subtotal + shipping + tax;
 
-  // Step 3 Submission -> Place Order / Trigger Payment
+  // Step 3 Submission -> Place Order / Trigger Payment via Module
   const handleFinalCheckout = async (e) => {
     e.preventDefault();
     if (items.length === 0) {
@@ -309,129 +235,42 @@ export default function Checkout() {
       return;
     }
 
-    const stateToUse =
-      selectedLoc?._id ||
-      selectedAddress?.state ||
-      (typeof shippingAddress?.state === "object" ? shippingAddress?.state?._id : shippingAddress?.state);
-
-    if (!stateToUse) {
+    if (!selectedLoc || !selectedAddress?.state) {
       toast.error("Delivery state is missing. Please select your address again.");
       setCheckoutStep(2);
       return;
     }
 
-    // STRICT DELIVERABILITY ENFORCEMENT ON FINAL CHECKOUT
     if (!isStateDeliverable) {
       toast.error(`Cannot place order: Destination in ${selectedLoc?.state || ""} is not deliverable.`);
       setCheckoutStep(2);
       return;
     }
 
-    const currentAddress = {
-      door: selectedAddress?.door ? selectedAddress.door.trim() : undefined,
-      street: selectedAddress?.street ? selectedAddress.street.trim() : undefined,
-      city: selectedAddress?.city ? selectedAddress.city.trim() : undefined,
-      state: String(stateToUse),
-      pincode: Number(selectedAddress?.zip || selectedAddress?.pincode),
-    };
+    const currentAddress = formatAddressForPayload(selectedAddress, selectedLoc);
+
     try {
-      // Step 1: Create order draft in backend
-      const res = await loadOnly(() => checkoutDraft(paymentMethod, currentAddress));
-
-      if (res) {
-        const orderId = res._id || res.id;
-
-        // If Cash On Delivery, redirect directly to order detail page
-        if (paymentMethod === "cod") {
-          toast.success("Order placed successfully with Cash on Delivery!");
-          navigate(`/orders/${orderId}`);
-          return;
-        }
-
-        // Online Payment Flow (Razorpay)
-        const isScriptLoaded = await api.payments.loadScript();
-        if (!isScriptLoaded) {
-          toast.error("Razorpay Payment Gateway failed to load. You can complete this order anytime from your Orders page.");
-          navigate(`/orders/${orderId}`);
-          return;
-        }
-
-        try {
-          const rzpOrder =
-            res.razorpay ||
-            (await loadOnly(() => api.payments.createPaymentOrder(orderId)));
-
-          if (!rzpOrder || !rzpOrder.key_id) {
-            toast.error("Online payment is currently unavailable. You can complete this order anytime from your Orders page.");
-            navigate(`/orders/${orderId}`);
-            return;
-          }
-
-          let paymentHandled = false;
-
-          const options = {
-            key: rzpOrder.key_id,
-            amount: rzpOrder.amount,
-            currency: rzpOrder.currency,
-            name: "Torque Toyz",
-            description: `Order #${rzpOrder.order_code || orderId.slice(-6)}`,
-            order_id: rzpOrder.razorpay_order_id,
-            handler: async function (response) {
-              paymentHandled = true;
-              try {
-                await loadOnly(() =>
-                  api.payments.verifyPayment({
-                    razorpay_order_id: response.razorpay_order_id,
-                    razorpay_payment_id: response.razorpay_payment_id,
-                    razorpay_signature: response.razorpay_signature,
-                  })
-                );
-                toast.success("Payment successful!");
-                navigate(`/orders/${orderId}`);
-              } catch (err) {
-                console.error(err);
-                toast.error("Payment verification pending. You can complete or check your order status here.");
-                navigate(`/orders/${orderId}`);
-              }
-            },
-            modal: {
-              ondismiss: function () {
-                if (!paymentHandled) {
-                  toast.info("Payment pending. You can complete this order anytime from your Orders page.");
-                  navigate(`/orders/${orderId}`);
-                }
-              },
-            },
-            prefill: {
-              name: selectedAddress?.name || `${selectedAddress?.firstName || ""} ${selectedAddress?.lastName || ""}`.trim() || user?.name || "Customer",
-              email: selectedAddress?.email || user?.email || "customer@torquetoyz.com",
-              contact: selectedAddress?.phone || user?.phone || "9999999999",
-            },
-            theme: {
-              color: "#e11d48", // Primary brand accent color
-            },
-          };
-
-          const rzp = new window.Razorpay(options);
-          rzp.on("payment.failed", function (response) {
-            paymentHandled = true;
-            const msg = response.error?.description || "Payment rejected";
-            toast.error(`${msg}. You can complete this order from your Orders page.`);
-            navigate(`/orders/${orderId}`);
-          });
-          rzp.open();
-        } catch (err) {
-          console.error("Payment initialization error:", err);
-          const errorMsg = err?.response?.data?.message || err?.message || "Could not initiate online payment.";
-          toast.error(`${errorMsg} You can complete your order here.`);
-          navigate(`/orders/${orderId}`);
-        }
-      }
-    } catch (err) {
-      console.error("Checkout error:", err.response?.data || err);
-      toast.error(
-        err.response?.data?.message || err.message || "Failed to place order. Please try again."
+      await loadOnly(() =>
+        processCheckout({
+          paymentMethod,
+          address: currentAddress,
+          prefill: {
+            name: selectedAddress?.name || `${selectedAddress?.firstName || ""} ${selectedAddress?.lastName || ""}`.trim() || user?.name || "Customer",
+            email: selectedAddress?.email || user?.email || "customer@torquetoyz.com",
+            phone: selectedAddress?.phone || user?.phone || "9999999999",
+          },
+          paymentsModule: payments,
+          onSuccess: (order) => {
+            navigate(`/orders/${order._id || order.id}`);
+          },
+          onPendingOnline: (order) => {
+            navigate(`/orders/${order._id || order.id}`);
+          },
+        })
       );
+    } catch (err) {
+      console.error("Checkout submission error:", err);
+      toast.error(err?.response?.data?.message || err?.message || "Failed to place order. Please try again.");
     }
   };
 
@@ -652,86 +491,89 @@ export default function Checkout() {
                               src={item.image}
                               alt={item.name}
                               className="size-full object-contain"
+                              onError={(e) => {
+                                e.target.src = "https://placehold.co/100x100?text=Model";
+                              }}
                             />
                           ) : (
-                            <ShoppingBag className="size-4 text-muted-foreground" />
+                            <ShoppingBag className="size-5 text-muted-foreground" />
                           )}
                         </div>
+
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-bold text-xs truncate leading-snug text-foreground">
+                          <p className="text-xs font-bold text-foreground truncate">
                             {item.name}
-                          </h4>
-                          <p className="text-[11px] text-muted-foreground">
-                            Qty: {qty} × ₹{price.toLocaleString("en-IN")}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Qty: <span className="font-semibold text-foreground">{qty}</span> × ₹{price.toLocaleString("en-IN")}
                           </p>
                         </div>
-                        <div className="font-mono font-bold text-xs text-foreground whitespace-nowrap">
-                          ₹{(price * qty).toLocaleString("en-IN")}
-                        </div>
+
+                        <span className="text-xs font-bold text-foreground shrink-0">
+                          ₹{(price * qty).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                        </span>
                       </div>
                     );
                   })}
                 </div>
 
-                <Separator className="bg-border/80" />
+                <Separator />
 
-                {/* Price Breakdown */}
+                {/* Pricing Calculations */}
                 <div className="space-y-2 text-xs">
                   <div className="flex justify-between text-muted-foreground">
                     <span>Subtotal</span>
-                    <span className="font-mono font-medium text-foreground">
-                      ₹{subtotal.toLocaleString("en-IN")}
+                    <span className="font-medium text-foreground">
+                      ₹{Number(subtotal).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
                     </span>
                   </div>
+
                   <div className="flex justify-between text-muted-foreground">
                     <span>GST / Taxes</span>
-                    <span className="font-mono font-medium text-foreground">
-                      ₹{tax.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                    <span className="font-medium text-foreground">
+                      {tax > 0 ? `₹${Number(tax).toLocaleString("en-IN", { maximumFractionDigits: 2 })}` : "Included"}
                     </span>
                   </div>
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>Shipping Charges</span>
-                    <span className="font-mono font-medium text-foreground">
-                      {shipping > 0
-                        ? `₹${Number(shipping).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`
-                        : pricing?.is_free_delivery
-                          ? "FREE"
-                          : selectedAddress
-                            ? "₹0.00"
-                            : "Calculated with address"}
+
+                  <div className="flex justify-between text-muted-foreground items-center">
+                    <span className="flex items-center gap-1.5">
+                      <Truck className="size-3.5 text-primary" />
+                      <span>Estimated Shipping</span>
+                    </span>
+                    <span className="font-semibold text-foreground">
+                      {shipping === 0 ? (
+                        <span className="text-emerald-600 dark:text-emerald-400 font-bold">FREE</span>
+                      ) : (
+                        `₹${Number(shipping).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
+                      )}
+                    </span>
+                  </div>
+
+                  <Separator className="my-2" />
+
+                  <div className="flex justify-between items-baseline pt-1">
+                    <span className="text-sm font-extrabold text-foreground">Total Due</span>
+                    <span className="text-lg font-black tracking-tight text-primary">
+                      ₹{grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
                     </span>
                   </div>
                 </div>
 
-                <Separator className="bg-border/80" />
-
-                {/* Total Payable */}
-                <div className="flex items-baseline justify-between pt-1">
-                  <div>
-                    <span className="font-bold text-sm block text-foreground">Total Payable</span>
-                    <span className="text-[10px] text-muted-foreground">All taxes included</span>
+                {/* Assurance Trust Badges */}
+                <div className="pt-2 border-t border-border/60 grid grid-cols-2 gap-2 text-center text-2xs text-muted-foreground">
+                  <div className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-muted/30">
+                    <ShieldCheck className="size-3.5 text-emerald-500 shrink-0" />
+                    <span>Verified Authenticity</span>
                   </div>
-                  <span className="font-mono text-xl font-extrabold tracking-tight text-primary">
-                    ₹{grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
-                  </span>
-                </div>
-
-                {/* Trust and Safety Badges */}
-                <div className="pt-3 border-t border-border/80 space-y-2 text-[11px] text-muted-foreground">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="size-3.5 text-primary shrink-0" />
-                    <span>Buyer Protection & Quality Check</span>
-                  </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-muted/30">
                     <Truck className="size-3.5 text-primary shrink-0" />
-                    <span>Tracked Express Carrier Logistics</span>
+                    <span>Safe Delivery</span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );

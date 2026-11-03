@@ -298,14 +298,14 @@ export function AddressModalDialog({
   locations = [],
   initialData = null,
 }) {
-  const api = useApi();
-  const backendLocations = locations && locations.length > 0 ? locations : (api.locations?.list || []);
+  const { locations: locationsApi } = useApi();
+  const backendLocations = locations && locations.length > 0 ? locations : (locationsApi?.list || []);
 
   useEffect(() => {
-    if (isOpen && backendLocations.length === 0 && api.locations?.fetchLocations) {
-      api.locations.fetchLocations({ full: true });
+    if (isOpen && backendLocations.length === 0 && locationsApi?.fetchLocations) {
+      locationsApi.fetchLocations({ full: true });
     }
-  }, [isOpen, backendLocations.length, api.locations]);
+  }, [isOpen, backendLocations.length, locationsApi]);
 
   // Use backend locations exclusively
   const availableStates = useMemo(() => {
@@ -851,7 +851,7 @@ export function ShippingAddressManager({
   onSubmit,
   isUpdating,
 }) {
-  const api = useApi();
+  const { users } = useApi();
   const { user, setUser } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
@@ -877,9 +877,9 @@ export function ShippingAddressManager({
   const handleSave = async (payload) => {
     if (onSaveNewAddress) {
       onSaveNewAddress(payload);
-    } else if (user?._id && api.users?.saveUserAddress) {
+    } else if (user?._id && users?.saveUserAddress) {
       try {
-        const updated = await api.users.saveUserAddress(user, payload);
+        const updated = await users.saveUserAddress(user, payload);
         if (updated) setUser(updated);
         toast.success("Shipping address saved!");
       } catch (err) {

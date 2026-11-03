@@ -1,14 +1,14 @@
 import { createContext, useContext, useEffect } from "react";
-import { useProductModule } from "@/modules/product/product.module";
-import { useCategoryModule } from "@/modules/category/category.module";
-import { useCartModule } from "@/modules/cart/cart.module";
-import { useWishlistModule } from "@/modules/wishlist/wishlist.module";
-import { useOrderModule } from "@/modules/order/order.module";
-import { useUserModule } from "@/modules/user/user.module";
-import { usePaymentModule } from "@/modules/payment/payment.module";
-import { useLocationModule } from "@/modules/location/location.module";
-import { useSettingModule } from "@/modules/setting/setting.module";
-import { useHomeModule } from "@/modules/home/home.module";
+import { useProductModule } from "@/modules/product";
+import { useCategoryModule } from "@/modules/category";
+import { useCartModule } from "@/modules/cart";
+import { useWishlistModule } from "@/modules/wishlist";
+import { useOrderModule } from "@/modules/order";
+import { useUserModule } from "@/modules/user";
+import { usePaymentModule } from "@/modules/payment";
+import { useLocationModule } from "@/modules/location";
+import { useSettingModule } from "@/modules/setting";
+import { useHomeModule } from "@/modules/home";
 
 const ApiContext = createContext();
 
@@ -61,22 +61,24 @@ export const ApiProvider = ({ children }) => {
     payments: paymentModule,
     locations: locationModule,
     settings: settingModule,
-
-    // Module name aliases
-    productModule,
-    categoryModule,
-    cartModule,
-    wishlistModule,
-    orderModule,
-    userModule,
-    paymentModule,
-    locationModule,
-    settingModule,
-    homeModule,
   });
 
   return (
-    <ApiContext.Provider value={{ ...exported }}>
+    <ApiContext.Provider
+      value={{
+        ...exported,
+        productModule,
+        categoryModule,
+        cartModule,
+        wishlistModule,
+        orderModule,
+        userModule,
+        paymentModule,
+        locationModule,
+        settingModule,
+        homeModule,
+      }}
+    >
       {children}
     </ApiContext.Provider>
   );

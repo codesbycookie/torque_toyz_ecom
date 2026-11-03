@@ -161,6 +161,19 @@ const apiurls = {
     },
   },
 
+  cart: {
+    get: { method: "get", url: () => `${base_url}/carts` },
+    addItem: { method: "post", url: () => `${base_url}/carts/items` },
+    updateQuantity: { method: "put", url: () => `${base_url}/carts/items` },
+    removeItem: {
+      method: "delete",
+      url: (productId) => `${base_url}/carts/items/${productId}`,
+    },
+    updateAddress: { method: "put", url: () => `${base_url}/carts/address` },
+    clear: { method: "delete", url: () => `${base_url}/carts` },
+    checkout: { method: "post", url: () => `${base_url}/carts/checkout` },
+  },
+
   wishlist: {
     get: { method: "get", url: () => `${base_url}/wishlists` },
     addProduct: { method: "post", url: () => `${base_url}/wishlists` },
@@ -178,6 +191,7 @@ const apiurls = {
   },
 
   settings: {
+    public: { method: "get", url: () => `${base_url}/settings/public` },
     get: { method: "get", url: () => `${base_url}/settings` },
     getRaw: { method: "get", url: () => `${base_url}/settings/raw` },
     update: { method: "put", url: (key) => `${base_url}/settings/${key}` },

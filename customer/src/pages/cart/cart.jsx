@@ -28,9 +28,9 @@ import {
 
 export default function Cart() {
   const navigate = useNavigate();
-  const api = useApi();
-  const { items = [], updateQuantity, removeFromCart, pricing, fetchCart, clearCart, loading } = api.cart;
-  const { addProduct: addToWishlist } = api.wishlist;
+  const { cart, wishlist } = useApi();
+  const { items = [], updateQuantity, removeFromCart, pricing, fetchCart, clearCart, loading } = cart;
+  const { addProduct: addToWishlist } = wishlist;
 
   const [isUpdatingId, setIsUpdatingId] = useState(null);
   const [isClearing, setIsClearing] = useState(false);

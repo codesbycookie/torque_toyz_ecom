@@ -5,7 +5,6 @@ import { modals } from "./order.modals";
 import { useOrderColumns } from "./order.coulmns";
 import { createCrud } from "@/core/factory/entity.crud";
 import { apiurls } from "@/core/api/api.urls";
-import { apiRequest } from "@/core/api/api.request";
 import { createEntityQueryActions } from "@/core/utils/entity.util";
 
 export const useOrderModule = (exported) => {
@@ -21,6 +20,13 @@ export const useOrderModule = (exported) => {
     getRole: () => "super_admin",
   });
 
+  const paymentCrud = createCrud({
+    entity: "Payment",
+    urls: apiurls.payments,
+    store: null,
+    getRole: () => "super_admin",
+  });
+
   const openView = (order) => {
     setCurrent(order);
     return openModal(modals.view, {
@@ -33,9 +39,7 @@ export const useOrderModule = (exported) => {
 
   const refundOrder = async (orderId, reason = "Refund approved by admin") => {
     try {
-      const res = await apiRequest("post", apiurls.payments.refund.url(), {
-        data: { orderId, reason },
-      });
+      const res = await paymentCrud.refund({ orderId, reason });
 
       const currentOrder = store.list?.find((o) => o._id === orderId) || store.current;
       update(orderId, {
@@ -110,9 +114,7 @@ export const useOrderModule = (exported) => {
       const isPaid = order.payment?.status === "paid";
       if (status === "cancelled" && isPaid) {
         try {
-          await apiRequest("post", apiurls.payments.refund.url(), {
-            data: { orderId: order._id, reason: "Order cancelled by admin" }
-          });
+          await paymentCrud.refund({ orderId: order._id, reason: "Order cancelled by admin" });
         } catch {
           await crud.updatePaymentStatus(order._id, { status: "refunded" });
         }

@@ -1,6 +1,8 @@
+import { useUI } from "@/core/contexts/ui.context";
 import { useSettingStore } from "./setting.store";
-import { apiRequest } from "@/core/api/api.request";
+import { createCrud } from "@/core/factory/entity.crud";
 import { apiurls } from "@/core/api/api.urls";
+import { modals } from "./setting.modals";
 
 const isPlainObject = (val) =>
   val !== null && typeof val === "object" && !Array.isArray(val);
@@ -19,19 +21,26 @@ const flattenSettings = (data) => {
 };
 
 export const useSettingModule = (exported) => {
+  const { openModal } = useUI();
   const store = useSettingStore();
   const { current, setCurrent, startLoading, stopLoading } = store;
   const { settings } = apiurls;
 
+  const crud = createCrud({
+    entity: "Setting",
+    urls: settings,
+    store: useSettingStore.getState(),
+    getRole: () => null,
+  });
+
   const fetchPublic = async () => {
     startLoading("getAll");
     try {
-      // Try public route first
       let res;
       try {
-        res = await apiRequest("get", `${import.meta.env.VITE_BASE_URL}/settings/public`);
-      } catch (err) {
-        res = await apiRequest(settings.get.method, settings.get.url());
+        res = await crud.public({ __options: { toast: false, error: false } });
+      } catch {
+        res = await crud.get({ __options: { toast: false, error: false } });
       }
       const data = res?.data ?? res;
 
@@ -50,7 +59,15 @@ export const useSettingModule = (exported) => {
     }
   };
 
+  const openView = (settingKey) => {
+    return openModal(modals.view, {
+      settingKey,
+      value: current?.[settingKey],
+    });
+  };
+
   return {
+    crud,
     get values() {
       return useSettingStore.getState().current;
     },
@@ -59,6 +76,8 @@ export const useSettingModule = (exported) => {
     },
     setCurrent,
     fetchPublic,
-    fetch: fetchPublic,
+    getSetting: (key) => current?.[key],
+    openView,
+    modals,
   };
 };

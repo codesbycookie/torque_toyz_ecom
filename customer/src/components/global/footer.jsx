@@ -45,8 +45,8 @@ const YoutubeIcon = ({ className = "size-4" }) => (
 
 export default function Footer() {
   const navigate = useNavigate();
-  const api = useApi();
-  const categoriesList = api.categories?.list || [];
+  const { categories } = useApi();
+  const categoriesList = categories?.list || [];
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });

@@ -117,72 +117,32 @@ export default function OrderTracking() {
     const orderId = orderDetails._id || orderDetails.id;
     try {
       setIsPayingOrder(true);
-      const isScriptLoaded = await payments.loadScript();
-      if (!isScriptLoaded) {
-        toast.error("Razorpay Payment Gateway failed to load. Please check your connection.");
-        return;
-      }
-
-      const rzpOrder = await payments.createPaymentOrder(orderId);
-      if (!rzpOrder || !rzpOrder.key_id) {
-        toast.error("Online payment gateway is temporarily unavailable. Please try again later.");
-        return;
-      }
-
-      const options = {
-        key: rzpOrder.key_id,
-        amount: rzpOrder.amount,
-        currency: rzpOrder.currency,
-        name: "Torque Toyz",
-        description: `Order #${rzpOrder.order_code || orderId.slice(-6)}`,
-        order_id: rzpOrder.razorpay_order_id,
-        handler: async function (response) {
+      await payments.payOrder({
+        orderId,
+        rzpOrder: orderDetails.payment,
+        prefill: {
+          name: orderDetails.shipping_address?.name,
+          email: orderDetails.shipping_address?.email,
+          phone: orderDetails.shipping_address?.phone,
+        },
+        onSuccess: async () => {
+          toast.success("Payment successful! Your order is confirmed.");
           try {
-            await payments.verifyPayment({
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-            toast.success("Payment successful! Your order is confirmed.");
-            try {
-              await orders.getOne(orderId);
-            } catch {
-              // ignore
-            }
-          } catch (err) {
-            console.error(err);
-            toast.error("Payment verification pending. Please refresh in a moment.");
-            try {
-              await orders.getOne(orderId);
-            } catch {
-              // ignore
-            }
+            await orders.getOne(orderId);
+          } catch {
+            // ignore
           }
         },
-        modal: {
-          ondismiss: function () {
-            toast.info("Payment pending. You can complete this order anytime.");
-          },
+        onFailure: (err) => {
+          toast.error(err?.message || "Payment verification pending. Please refresh in a moment.");
+          orders.getOne(orderId).catch(() => {});
         },
-        prefill: {
-          name: orderDetails.shipping_address?.name || "Customer",
-          email: orderDetails.shipping_address?.email || "customer@torquetoyz.com",
-          contact: orderDetails.shipping_address?.phone || "9999999999",
+        onDismiss: () => {
+          toast.info("Payment pending. You can complete this order anytime.");
         },
-        theme: {
-          color: "#e11d48",
-        },
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.on("payment.failed", function (response) {
-        const msg = response.error?.description || "Payment rejected";
-        toast.error(`${msg}. You can try again whenever ready.`);
       });
-      rzp.open();
     } catch (err) {
-      console.error("Payment initialization error:", err);
-      toast.error(err?.response?.data?.message || err?.message || "Failed to initiate payment.");
+      toast.error(err?.message || "Failed to initiate payment");
     } finally {
       setIsPayingOrder(false);
     }

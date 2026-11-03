@@ -1,10 +1,12 @@
+import { useUI } from "@/core/contexts/ui.context";
 import { createCrud } from "@/core/factory/entity.crud";
 import { apiurls } from "@/core/api/api.urls";
 import { useOrderStore } from "./order.store";
 import { createEntityQueryActions } from "@/core/utils/entity.util";
-import { apiRequest } from "@/core/api/api.request";
+import { modals } from "./order.modals";
 
 export const useOrderModule = () => {
+  const { openModal } = useUI();
   const { orders } = apiurls;
 
   const crud = createCrud({
@@ -27,6 +29,19 @@ export const useOrderModule = () => {
   const query = useOrderStore((s) => s.query);
   const pagination = useOrderStore((s) => s.pagination);
 
+  const openView = (order) => {
+    return openModal(modals.view, { order });
+  };
+
+  const openCancel = (order) => {
+    return openModal(modals.cancel, {
+      order,
+      submitFn: async (data) => {
+        await cancelOrder(order._id || order.id, data?.reason);
+      },
+    });
+  };
+
   const getMine = async (incoming = {}) => {
     const currentQuery = useOrderStore.getState().query;
     const nextQuery = { ...currentQuery, ...incoming };
@@ -43,13 +58,10 @@ export const useOrderModule = () => {
 
   const cancelOrder = async (id, note = "Cancelled by customer") => {
     try {
-      const res = await apiRequest("patch", orders.updateStatus.url(id), {
-        data: { status: "cancelled", note },
-      });
+      const res = await crud.updateStatus(id, { status: "cancelled", note });
       const data = res?.data || res;
       if (data) {
         useOrderStore.getState().setCurrent(data);
-        // Also update item in list if present
         if (typeof useOrderStore.getState().update === "function") {
           useOrderStore.getState().update(id, data);
         }
@@ -68,14 +80,16 @@ export const useOrderModule = () => {
     loading,
     query,
     pagination,
-    getMine,
-    getOne,
-    cancelOrder,
     fetch,
     reset,
     sortByColumn,
-    filters: presets,
+    presets,
     getQuery,
-    setCurrent: (data) => useOrderStore.getState().setCurrent(data),
+    getMine,
+    getOne,
+    cancelOrder,
+    openView,
+    openCancel,
+    modals,
   };
 };

@@ -406,21 +406,21 @@ function ProfileSkeleton() {
 
 export default function Profile() {
   const { user, loading, changePassword, logout, setUser } = useAuth();
-  const api = useApi();
+  const { locations: locationsModule, users, orders, wishlist } = useApi();
 
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
 
   useEffect(() => {
-    if (api.locations?.fetchLocations) {
-      api.locations.fetchLocations();
+    if (locationsModule?.fetchLocations) {
+      locationsModule.fetchLocations();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const locations = useMemo(() => {
-    return api.locations?.state || api.locations?.list || [];
-  }, [api.locations?.state, api.locations?.list]);
+    return locationsModule?.state || locationsModule?.list || [];
+  }, [locationsModule?.state, locationsModule?.list]);
 
   const handleSaveAddress = async (newAddr) => {
     const loc =
@@ -437,9 +437,9 @@ export default function Profile() {
       is_default: true,
     };
 
-    if (user?._id && api.users?.saveUserAddress) {
+    if (user?._id && users?.saveUserAddress) {
       try {
-        const updatedUser = await api.users.saveUserAddress(user, cleanedAddr);
+        const updatedUser = await users.saveUserAddress(user, cleanedAddr);
         if (updatedUser) {
           setUser(updatedUser);
         }
@@ -476,11 +476,11 @@ export default function Profile() {
   // Fetch recent orders & wishlist for live metrics when authenticated
   useEffect(() => {
     if (user) {
-      if (api.orders?.getMine) {
-        api.orders.getMine({ page: 1, limit: 3, sortBy: 'createdAt', order: 'desc' }).catch(() => { });
+      if (orders?.getMine) {
+        orders.getMine({ page: 1, limit: 3, sortBy: 'createdAt', order: 'desc' }).catch(() => { });
       }
-      if (api.wishlist?.fetchAll) {
-        api.wishlist.fetchAll().catch?.(() => { });
+      if (wishlist?.fetchAll) {
+        wishlist.fetchAll().catch?.(() => { });
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -528,8 +528,8 @@ export default function Profile() {
   }, [savedAddresses]);
 
   // Orders list and stats
-  const orderList = useMemo(() => api.orders?.list || [], [api.orders?.list]);
-  const totalOrdersCount = api.orders?.pagination?.total ?? orderList.length;
+  const orderList = useMemo(() => orders?.list || [], [orders?.list]);
+  const totalOrdersCount = orders?.pagination?.total ?? orderList.length;
   const recentOrders = useMemo(() => orderList.slice(0, 3), [orderList]);
   const activeOrdersCount = useMemo(() => {
     return orderList.filter((o) =>
@@ -538,7 +538,7 @@ export default function Profile() {
   }, [orderList]);
 
   // Wishlist count
-  const wishlistCount = api.wishlist?.list?.length || 0;
+  const wishlistCount = wishlist?.list?.length || 0;
 
   if (loading) return <ProfileSkeleton />;
 

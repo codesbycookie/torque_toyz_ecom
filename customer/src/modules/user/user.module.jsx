@@ -1,8 +1,11 @@
+import { useUI } from "@/core/contexts/ui.context";
 import { createCrud } from "@/core/factory/entity.crud";
 import { apiurls } from "@/core/api/api.urls";
 import { useUserStore } from "./user.store";
+import { modals } from "./user.modals";
 
 export const useUserModule = () => {
+  const { openModal } = useUI();
   const { users } = apiurls;
   const store = useUserStore();
 
@@ -12,6 +15,31 @@ export const useUserModule = () => {
     store,
     getRole: () => null,
   });
+
+  const openCreateAddress = (user) => {
+    return openModal(modals.createAddress, {
+      submitFn: async (addressData) => {
+        await saveUserAddress(user, addressData);
+      },
+    });
+  };
+
+  const openEditAddress = (user, address) => {
+    return openModal(modals.editAddress, {
+      address,
+      submitFn: async (addressData) => {
+        await saveUserAddress(user, { ...address, ...addressData });
+      },
+    });
+  };
+
+  const openDeleteAddress = (user, addressId) => {
+    return openModal(modals.deleteAddress, {
+      submitFn: async () => {
+        await deleteUserAddress(user, addressId);
+      },
+    });
+  };
 
   /**
    * Save an address (add new or update existing) using CRUD operations
@@ -78,6 +106,10 @@ export const useUserModule = () => {
     updateAddress: updateUserAddress,
     deleteUserAddress,
     deleteAddress: deleteUserAddress,
+    openCreateAddress,
+    openEditAddress,
+    openDeleteAddress,
+    modals,
     useStore: useUserStore,
   };
 };

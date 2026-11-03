@@ -68,7 +68,7 @@ const POPULAR_SEARCHES = [
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const api = useApi();
+  const { categories, products, cart, wishlist, home } = useApi();
   const ecom = useEcom();
   const location = useLocation();
   const navigate = useNavigate();
@@ -103,15 +103,15 @@ export default function Navbar() {
   const [headerHeight, setHeaderHeight] = useState(0);
 
   // Store lists accessed strictly via useApi()
-  const categoriesList = api.categories?.list?.length
-    ? api.categories.list
-    : api.home?.data?.categories || [];
-  const productsList = api.products?.list?.length
-    ? api.products.list
-    : api.home?.data?.products || [];
-  const cartItemCount = user ? (api.cart?.items?.length || 0) : 0;
-  const wishlistItemCount = user ? (api.wishlist?.list?.length || 0) : 0;
-  const announcementBanner = api.home?.data?.announcementBanner;
+  const categoriesList = categories?.list?.length
+    ? categories.list
+    : home?.data?.categories || [];
+  const productsList = products?.list?.length
+    ? products.list
+    : home?.data?.products || [];
+  const cartItemCount = user ? (cart?.items?.length || 0) : 0;
+  const wishlistItemCount = user ? (wishlist?.list?.length || 0) : 0;
+  const announcementBanner = home?.data?.announcementBanner;
 
   // Dynamically compute exact pixel height of fixed navbar (excluding open drawer)
   useEffect(() => {
@@ -172,12 +172,12 @@ export default function Navbar() {
 
   // Initial fetch for store data strictly through unified home API
   useEffect(() => {
-    if (location.pathname !== "/" && !api.home?.data?.categories?.length) {
-      api.home?.fetchHomeData?.();
+    if (location.pathname !== "/" && !home?.data?.categories?.length) {
+      home?.fetchHomeData?.();
     }
     if (user?._id) {
-      api.cart?.fetchCart?.();
-      api.wishlist?.fetchAll?.();
+      cart?.fetchCart?.();
+      wishlist?.fetchAll?.();
     }
   }, [user?._id, location.pathname]);
 

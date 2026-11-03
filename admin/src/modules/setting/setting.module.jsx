@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { useSettingStore } from "./setting.store";
-import { apiRequest } from "@/core/api/api.request";
+import { createCrud } from "@/core/factory/entity.crud";
 import { apiurls } from "@/core/api/api.urls";
 import handleApiError from "@/core/errors/error.handler";
 
@@ -25,10 +25,17 @@ export const useSettingModule = (exported) => {
   const { current, setCurrent, startLoading, stopLoading } = store;
   const { settings } = apiurls;
 
+  const crud = createCrud({
+    entity: "Setting",
+    urls: settings,
+    store,
+    getRole: () => "super_admin",
+  });
+
   const fetch = async () => {
     startLoading("getAll");
     try {
-      const res = await apiRequest(settings.get.method, settings.get.url());
+      const res = await crud.get({ __options: { toast: false } });
       const data = res?.data ?? res;
 
       if (!isPlainObject(data)) {
@@ -51,7 +58,7 @@ export const useSettingModule = (exported) => {
   const fetchRaw = async () => {
     startLoading("getAll");
     try {
-      const res = await apiRequest(settings.getRaw.method, settings.getRaw.url());
+      const res = await crud.getRaw({ __options: { toast: false } });
       const data = res?.data ?? res;
 
       if (!isPlainObject(data)) {
@@ -73,9 +80,7 @@ export const useSettingModule = (exported) => {
   const updateKey = async (key, value) => {
     startLoading("edit");
     try {
-      const res = await apiRequest(settings.update.method, settings.update.url(key), {
-        data: { value },
-      });
+      const res = await crud.update(key, { value }, { __options: { toast: false } });
       setCurrent({ ...useSettingStore.getState().current, [key]: value });
       toast.success("Setting updated successfully");
       return res;
@@ -97,9 +102,10 @@ export const useSettingModule = (exported) => {
         ? Object.entries(data).map(([key, value]) => ({ key, value }))
         : [];
 
-      const res = await apiRequest(settings.bulkUpdate.method, settings.bulkUpdate.url(), {
-        data: { settings: settingsList },
-      });
+      const res = await crud.bulkUpdate(
+        { settings: settingsList },
+        { __options: { toast: false } }
+      );
       const updatedValues = isPlainObject(data) && !data.settings ? data : {};
       setCurrent({ ...useSettingStore.getState().current, ...updatedValues });
       toast.success("Settings updated successfully");
@@ -114,7 +120,9 @@ export const useSettingModule = (exported) => {
 
   const downloadDump = async () => {
     try {
-      await apiRequest(settings.downloadDump.method, settings.downloadDump.url());
+      if (typeof crud.downloadDump === "function") {
+        await crud.downloadDump();
+      }
       toast.success("Backup downloaded successfully");
     } catch (err) {
       handleApiError(err, "Failed to download backup");
@@ -122,6 +130,7 @@ export const useSettingModule = (exported) => {
   };
 
   return {
+    crud,
     get values() {
       return useSettingStore.getState().current;
     },

@@ -38,8 +38,7 @@ import {
 
 export default function Wishlist() {
   const navigate = useNavigate();
-  const api = useApi();
-  const { wishlist, cart } = api;
+  const { wishlist, cart } = useApi();
 
   // Reactive Wishlist Module
   const list = wishlist.list || [];

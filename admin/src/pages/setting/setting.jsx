@@ -22,11 +22,9 @@ import { settingSchema } from "@/modules/setting/setting.schema";
 import { useEffect } from "react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { apiurls } from "@/core/api/api.urls";
-import { putRequest } from "@/core/api/api.service";
 
 export default function Setting() {
-  const { settings } = useApi();
+  const { settings, users } = useApi();
   const { downloadDump } = settings;
   const { theme, setTheme } = useTheme();
   const { user, setUser } = useAuth();
@@ -80,7 +78,9 @@ export default function Setting() {
     setTheme(newTheme);
     if (user && user._id) {
       try {
-        await putRequest(apiurls.users.edit.url(user._id), { theme: newTheme });
+        if (users?.crud?.edit) {
+          await users.crud.edit(user._id, { theme: newTheme });
+        }
         setUser({ ...user, theme: newTheme });
         toast.success("Theme preference saved");
       } catch (error) {

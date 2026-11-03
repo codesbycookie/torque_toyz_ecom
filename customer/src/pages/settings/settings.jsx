@@ -34,7 +34,7 @@ import { ThemeSegmented } from "@/components/global/theme-toggle";
 
 export default function Settings() {
   const { user, setUser, changePassword } = useAuth();
-  const api = useApi();
+  const { locations: locationsModule, users } = useApi();
   const { loadOnly, loading: isSavingProfile } = useLoader();
   const { loadOnly: loadOnlyPassword, loading: isUpdatingPassword } = useLoader();
 
@@ -73,11 +73,11 @@ export default function Settings() {
 
   // Fetch locations for deliverability check in Address Book
   useEffect(() => {
-    api.locations.fetchLocations();
+    locationsModule.fetchLocations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const locations = useMemo(() => api.locations.list || [], [api.locations.list]);
+  const locations = useMemo(() => locationsModule.list || [], [locationsModule.list]);
 
   // Sync profile form when user context updates during render
   const [prevUser, setPrevUser] = useState(user);
@@ -151,7 +151,7 @@ export default function Settings() {
     }
 
     try {
-      const updateFn = api.users?.edit || api.users?.update;
+      const updateFn = users?.edit || users?.update;
       if (!updateFn) {
         toast.error("User service is currently unavailable");
         return;
@@ -218,9 +218,9 @@ export default function Settings() {
     };
 
     // If authenticated, persist to user data in MongoDB
-    if (user?._id && api.users?.saveUserAddress) {
+    if (user?._id && users?.saveUserAddress) {
       try {
-        const updatedUser = await api.users.saveUserAddress(user, cleanedAddr);
+        const updatedUser = await users.saveUserAddress(user, cleanedAddr);
         if (updatedUser) {
           setUser(updatedUser);
         }
@@ -253,9 +253,9 @@ export default function Settings() {
 
   // Delete saved address
   const handleDeleteAddress = async (addrId) => {
-    if (user?._id && api.users?.deleteUserAddress) {
+    if (user?._id && users?.deleteUserAddress) {
       try {
-        const updatedUser = await api.users.deleteUserAddress(user, addrId);
+        const updatedUser = await users.deleteUserAddress(user, addrId);
         if (updatedUser) {
           setUser(updatedUser);
         }
