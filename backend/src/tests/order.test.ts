@@ -142,6 +142,17 @@ describe('Order API Endpoint Suite', () => {
     });
   });
 
+  it('should successfully update delivery partner url', async () => {
+    const res = await tester.patch(
+      `${baseRoute}/${createdOrderId}/delivery-partner-url`,
+      { delivery_partner_url: 'https://track.shiprocket.in/test-tracking' },
+      token
+    );
+    tester.assertUpdated(res, 'order', (data) => {
+      expect(data.delivery_partner_url).to.equal('https://track.shiprocket.in/test-tracking');
+    });
+  });
+
   it('should successfully soft delete order', async () => {
     const res = await tester.delete(`${baseRoute}/${createdOrderId}`, token);
     tester.assertDeleted(res, 'order');

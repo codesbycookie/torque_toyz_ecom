@@ -46,12 +46,17 @@ const controllers = {
   },
 
   updateOrderStatus: async (
-    req: Request<{ id: string }, {}, { status: string; note?: string }>,
+    req: Request<
+      { id: string },
+      {},
+      { status: string; note?: string; delivery_partner_url?: string; url?: string; tracking_url?: string }
+    >,
     res: Response
   ) => {
     const { id } = req.params;
     const { status, note } = req.body;
-    const order = await service.updateOrderStatus(id, status as any, note);
+    const trackingUrl = req.body.delivery_partner_url || req.body.url || req.body.tracking_url;
+    const order = await service.updateOrderStatus(id, status as any, note, trackingUrl);
     if (!order) return sendResponse.notFound(res, "order");
     return sendResponse.updated(res, "order", order);
   },

@@ -109,7 +109,7 @@ export const useOrderModule = (exported) => {
     }
 
     if (order.status !== status) {
-      await crud.updateStatus(order._id, { status });
+      await crud.updateStatus(order._id, { status, ...(trackingUrl ? { delivery_partner_url: trackingUrl, url: trackingUrl } : {}) });
 
       const isPaid = order.payment?.status === "paid";
       if (status === "cancelled" && isPaid) {

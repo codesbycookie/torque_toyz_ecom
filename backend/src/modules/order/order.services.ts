@@ -156,7 +156,7 @@ export const getOrderById = async (id: string) => {
   return enhanceOrder(order);
 };
 
-export const updateOrderStatus = async (id: string, status: OrderStatus, note?: string) => {
+export const updateOrderStatus = async (id: string, status: OrderStatus, note?: string, deliveryPartnerUrl?: string) => {
   const query = Types.ObjectId.isValid(id)
     ? { $or: [{ _id: id }, { code: id }], deleted: false }
     : { code: id, deleted: false };
@@ -178,6 +178,9 @@ export const updateOrderStatus = async (id: string, status: OrderStatus, note?: 
   }
 
   const updateFields: Record<string, any> = { status };
+  if (deliveryPartnerUrl) {
+    updateFields.delivery_partner_url = deliveryPartnerUrl;
+  }
   const isPaid = existingOrder.payment?.status === "paid";
   if (status === "cancelled") {
     if (isPaid) {

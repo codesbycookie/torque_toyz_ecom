@@ -466,6 +466,7 @@ const seedOrdersAndPayments = async (users: any[], products: any[], locations: a
         transaction_id: txnId,
       },
       status,
+      delivery_partner_url: (status === "shipped" || status === "delivered") ? `https://track.shiprocket.in/track` : undefined,
     }).save();
 
     // Spread orders over past 180 days

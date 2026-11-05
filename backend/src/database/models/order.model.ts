@@ -254,8 +254,13 @@ OrderSchema.statics.updateDeliveryPartnerUrl = async function (
   id: string,
   url: string
 ): Promise<IOrder | null> {
+  const isObjectId = Types.ObjectId.isValid(id);
+  const filter = isObjectId
+    ? { $or: [{ _id: id }, { code: id }], deleted: false }
+    : { code: id, deleted: false };
+
   return this.findOneAndUpdate(
-    { _id: id, deleted: false },
+    filter,
     { $set: { delivery_partner_url: url } },
     { new: true }
   );
