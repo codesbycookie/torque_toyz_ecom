@@ -140,8 +140,10 @@ export const getAllOrders = async (queries: Record<string, unknown>, role?: Role
 };
 
 export const getOrdersByUser = async (user: any, queries: Record<string, unknown>) => {
-  return dynamicFilter(Order, orderFilterConfig, { user: user?.id || user?._id, ...queries, deleted: false }, {
+  const userId = user?.id || user?._id;
+  return dynamicFilter(Order, orderFilterConfig, queries, {
     visibility: getVisibility(user?.role),
+    rawQuery: { user: userId },
   });
 };
 

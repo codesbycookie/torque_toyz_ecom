@@ -103,7 +103,12 @@ describe('Order API Endpoint Suite', () => {
     tester.assertBadRequest(res);
   });
 
-  it("should successfully fetch the user's own orders", async () => {
+  it("should successfully fetch the user's own orders via /my-orders", async () => {
+    const res = await tester.get(`${baseRoute}/my-orders`, token);
+    tester.assertFetched(res, 'orders');
+  });
+
+  it("should successfully fetch the user's own orders via /mine", async () => {
     const res = await tester.get(`${baseRoute}/mine`, token);
     tester.assertFetched(res, 'orders');
   });

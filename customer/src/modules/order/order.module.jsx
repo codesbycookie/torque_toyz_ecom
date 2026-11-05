@@ -83,6 +83,7 @@ export const useOrderModule = () => {
     presets,
     getQuery,
     getMine,
+    myOrders: getMine,
     getOne,
     cancelOrder,
     openView,

@@ -582,10 +582,10 @@ export default function Orders() {
                             {isDelivered
                               ? `Delivered on ${orderDate}`
                               : isShipped
-                              ? "Shipped • In Transit"
-                              : isCancelled
-                              ? "Order Cancelled"
-                              : `Order Placed on ${orderDate}`}
+                                ? "Shipped • In Transit"
+                                : isCancelled
+                                  ? "Order Cancelled"
+                                  : `Order Placed on ${orderDate}`}
                           </span>
                           {getStatusBadge(order.status)}
                           {isPaymentPending && (
@@ -609,14 +609,14 @@ export default function Orders() {
                           {isDelivered
                             ? "Package was safely delivered to your doorstep"
                             : isShipped
-                            ? `Package on the way with courier${shippingCity ? ` to ${shippingCity}` : ""}`
-                            : isCancelled
-                            ? (isRefunded
-                                ? "Order cancelled. Full payment refund has been processed."
-                                : isRefundPending
-                                ? "Order cancelled. Refund of payment is currently pending."
-                                : "This order was cancelled and models were restocked")
-                            : "Your order is confirmed and being prepared for carrier pickup"}
+                              ? `Package on the way with courier${shippingCity ? ` to ${shippingCity}` : ""}`
+                              : isCancelled
+                                ? (isRefunded
+                                  ? "Order cancelled. Full payment refund has been processed."
+                                  : isRefundPending
+                                    ? "Order cancelled. Refund of payment is currently pending."
+                                    : "This order was cancelled and models were restocked")
+                                : "Your order is confirmed and being prepared for carrier pickup"}
                         </p>
                       </div>
                     </div>
@@ -649,10 +649,10 @@ export default function Orders() {
                             isRefunded
                               ? "text-emerald-600 dark:text-emerald-400 font-bold"
                               : isRefundPending
-                              ? "text-amber-600 dark:text-amber-400 font-bold"
-                              : "text-destructive"
+                                ? "text-amber-600 dark:text-amber-400 font-bold"
+                                : "text-destructive"
                           )}>
-                            {isRefunded ? "Refunded" : isRefundPending ? "Refund Pending" : "Void / Cancelled"}
+                            {isRefunded ? "Refunded" : isRefundPending ? "Refund Pending" : "Cancelled"}
                           </div>
                         )}
                       </div>
@@ -720,8 +720,8 @@ export default function Orders() {
                                 {isDelivered
                                   ? "Eligible for 7-day return / replacement guarantee"
                                   : isCancelled
-                                  ? "Item cancelled and restocked into inventory"
-                                  : "Securely packed with original documentation"}
+                                    ? "Item cancelled and restocked into inventory"
+                                    : "Securely packed with original documentation"}
                               </p>
                             </div>
                           </div>

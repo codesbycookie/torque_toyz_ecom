@@ -120,7 +120,7 @@ const apiurls = {
   orders: {
     create: { method: "post", url: () => `${base_url}/orders` },
     getAll: { method: "get", url: () => `${base_url}/orders` },
-    getMine: { method: "get", url: () => `${base_url}/orders/mine` },
+    getMine: { method: "get", url: () => `${base_url}/orders/my-orders` },
     getOne: { method: "get", url: (id) => `${base_url}/orders/${id}` },
     delete: { method: "delete", url: (id) => `${base_url}/orders/${id}` },
     updateStatus: {

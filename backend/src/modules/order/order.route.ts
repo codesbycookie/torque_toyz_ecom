@@ -32,6 +32,7 @@ router.post(
 
 router.get("/", getAllOrders);
 
+router.get("/my-orders", getMyOrders);
 router.get("/mine", getMyOrders);
 
 router.get("/:id", getOrderById);
