@@ -303,8 +303,15 @@ export default function OrderTracking() {
     paymentStatus !== "paid" &&
     !isCancelled;
 
-  // Delivery Partner URL from model: string
-  const deliveryPartnerUrl = orderDetails.delivery_partner_url || "";
+  // Delivery Partner URL from model or alternate shipment fields
+  const deliveryPartnerUrl =
+    orderDetails.delivery_partner_url ||
+    orderDetails.tracking_url ||
+    orderDetails.trackingUrl ||
+    orderDetails.carrier_url ||
+    orderDetails.courier_url ||
+    orderDetails.shipment?.tracking_url ||
+    "";
 
   // 4 Pipeline Milestones matching the exact backend OrderStatus progression
   const statusRankMap = {
@@ -1204,29 +1211,85 @@ export default function OrderTracking() {
                 </div>
               </div>
 
-              {/* 3. Live Courier Feed (if delivery_partner_url exists) */}
-              {deliveryPartnerUrl && !isCancelled && (
-                <div className="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-xs">
-                  <div className="bg-muted/40 dark:bg-muted/20 border-b border-border/80 px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+              {/* 3. Live Courier Feed & Carrier Tracking */}
+              {!isCancelled && (
+                <div id="carrier-tracking-feed" className="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-xs">
+                  <div className="bg-muted/40 dark:bg-muted/20 border-b border-border/80 px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3 flex-wrap">
                     <div className="flex items-center gap-2">
                       <Truck className="size-4 text-primary" />
-                      <h4 className="font-bold text-sm text-foreground">Live Courier Feed</h4>
+                      <h4 className="font-bold text-sm text-foreground">Live Carrier Tracking Feed</h4>
+                      {deliveryPartnerUrl ? (
+                        <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-semibold">
+                          Live Telemetry
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-[10px] text-muted-foreground font-semibold">
+                          Awaiting Dispatch Link
+                        </Badge>
+                      )}
                     </div>
-                    <Button asChild variant="outline" size="sm" className="h-7 text-xs rounded-lg gap-1">
-                      <a href={deliveryPartnerUrl} target="_blank" rel="noopener noreferrer">
-                        Carrier Portal <ExternalLink className="size-3" />
-                      </a>
-                    </Button>
+                    {deliveryPartnerUrl && (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => copyToClipboard(deliveryPartnerUrl, "Tracking link")}
+                          className="h-7 px-2.5 text-xs rounded-lg gap-1.5"
+                        >
+                          <Copy className="size-3" />
+                          <span>Copy URL</span>
+                        </Button>
+                        <Button asChild variant="outline" size="sm" className="h-7 text-xs rounded-lg gap-1">
+                          <a href={deliveryPartnerUrl} target="_blank" rel="noopener noreferrer">
+                            Carrier Portal <ExternalLink className="size-3" />
+                          </a>
+                        </Button>
+                      </div>
+                    )}
                   </div>
-                  <div className="p-4">
-                    <div className="relative w-full h-96 bg-muted/20 rounded-xl overflow-hidden border border-border">
-                      <iframe
-                        src={deliveryPartnerUrl}
-                        title="Carrier Tracking Map"
-                        className="w-full h-full border-0"
-                        allow="geolocation; autoplay; clipboard-write"
-                      />
-                    </div>
+                  <div className="p-4 sm:p-5">
+                    {deliveryPartnerUrl ? (
+                      <div className="space-y-3">
+                        <div className="relative w-full h-[450px] bg-muted/20 rounded-xl overflow-hidden border border-border shadow-inner">
+                          <iframe
+                            src={deliveryPartnerUrl}
+                            title="Carrier Tracking Map"
+                            className="w-full h-full border-0"
+                            allow="geolocation; autoplay; clipboard-write; encrypted-media"
+                            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-muted-foreground px-1">
+                          <span className="flex items-center gap-1.5">
+                            <ShieldCheck className="size-3.5 text-primary shrink-0" />
+                            Live carrier web telemetry stream
+                          </span>
+                          <a
+                            href={deliveryPartnerUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-primary transition-colors inline-flex items-center gap-1 font-medium"
+                          >
+                            Open in external window <ExternalLink className="size-3" />
+                          </a>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="relative w-full h-64 sm:h-72 bg-muted/15 rounded-xl border border-dashed border-border/90 flex flex-col items-center justify-center text-center p-6 space-y-3">
+                        <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                          <Truck className="size-6 animate-pulse" />
+                        </div>
+                        <div className="space-y-1 max-w-md">
+                          <h5 className="font-bold text-sm text-foreground">Live Telemetry & Tracking Frame</h5>
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            Carrier tracking URL has not been attached to this order yet. Once our fulfillment team hands over your scale model package to the logistics partner, the live GPS/carrier telemetry frame will embed and stream here automatically.
+                          </p>
+                        </div>
+                        <Badge variant="secondary" className="text-[10px] font-mono">
+                          Order #{currentOrderCode || "ORD"} • Status: {status.toUpperCase()}
+                        </Badge>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
