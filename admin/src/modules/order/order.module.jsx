@@ -104,7 +104,7 @@ export const useOrderModule = (exported) => {
     if (order.status === status && !trackingUrl) return;
 
     if (trackingUrl) {
-      await crud.updateDeliveryPartnerUrl(order._id, { delivery_partner_url: trackingUrl });
+      await crud.updateDeliveryPartnerUrl(order._id, { url: trackingUrl, delivery_partner_url: trackingUrl });
       update(order._id, { delivery_partner_url: trackingUrl });
     }
 
@@ -171,7 +171,7 @@ export const useOrderModule = (exported) => {
   };
 
   const setDeliveryPartnerUrl = (order, url) => {
-    return crud.updateDeliveryPartnerUrl(order._id, { delivery_partner_url: url }).then(() => {
+    return crud.updateDeliveryPartnerUrl(order._id, { url, delivery_partner_url: url }).then(() => {
       update(order._id, { delivery_partner_url: url });
       toast.success(`Tracking link updated for ${order.code}`);
     });

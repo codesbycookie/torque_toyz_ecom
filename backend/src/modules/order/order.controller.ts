@@ -57,11 +57,11 @@ const controllers = {
   },
 
   setDeliveryPartnerUrl: async (
-    req: Request<{ id: string }, {}, { url: string }>,
+    req: Request<{ id: string }, {}, { url?: string; delivery_partner_url?: string }>,
     res: Response
   ) => {
     const { id } = req.params;
-    const { url } = req.body;
+    const url = req.body.url || req.body.delivery_partner_url || "";
     const order = await service.setDeliveryPartnerUrl(id, url);
     if (!order) return sendResponse.notFound(res, "order");
     return sendResponse.updated(res, "order", order);

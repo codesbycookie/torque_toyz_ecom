@@ -59,67 +59,14 @@ export const recalculateCartPricing = async (cart: any) => {
   await cart.save();
 };
 
-export const getCart = async (guestId: string, userId?: string) => {
-  let cart: any = null;
-
-  if (userId && guestId) {
-    const userCart = await Cart.findOne({ user: userId, deleted: false });
-    const guestCart = await Cart.findOne({ guest_id: guestId, deleted: false });
-
-    if (guestCart && userCart && String(guestCart._id) !== String(userCart._id)) {
-      // Merge items from guestCart into userCart if guestCart has items
-      if (guestCart.items && guestCart.items.length > 0) {
-        for (const gItem of guestCart.items) {
-          const existing = userCart.items.find(
-            (uItem: any) => String(uItem.product) === String(gItem.product)
-          );
-          if (existing) {
-            existing.quantity += gItem.quantity;
-          } else {
-            userCart.items.push(gItem);
-          }
-          if (userId) {
-            try {
-              await Wishlist.removeProduct(userId, String(gItem.product));
-            } catch {}
-          }
-        }
-        guestCart.items = [];
-        await guestCart.save();
-        await userCart.save();
-      }
-      cart = userCart;
-    } else if (guestCart && !userCart) {
-      guestCart.user = new Types.ObjectId(userId);
-      await guestCart.save();
-      if (guestCart.items && guestCart.items.length > 0) {
-        for (const gItem of guestCart.items) {
-          try {
-            await Wishlist.removeProduct(userId, String(gItem.product));
-          } catch {}
-        }
-      }
-      cart = guestCart;
-    } else if (userCart) {
-      cart = userCart;
-    }
-  } else if (userId) {
-    cart = await Cart.findOne({ user: userId, deleted: false });
-  } else if (guestId) {
-    cart = await Cart.findOne({ guest_id: guestId, deleted: false });
-  }
+export const getCart = async (userId: string) => {
+  let cart = await Cart.findOne({ user: userId, deleted: false });
 
   if (!cart) {
     cart = await new Cart({
-      guest_id: guestId || undefined,
-      user: userId ? new Types.ObjectId(userId) : undefined,
+      user: new Types.ObjectId(userId),
       items: [],
     }).save();
-  }
-
-  if (userId && !cart.user) {
-    cart.user = new Types.ObjectId(userId);
-    await cart.save();
   }
 
   await recalculateCartPricing(cart);
@@ -136,17 +83,16 @@ const resolveCleanProductId = (productId: any): string => {
 };
 
 export const addItemToCart = async (
-  guestId: string,
+  userId: string,
   productId: any,
-  quantity: number,
-  userId?: string
+  quantity: number = 1
 ) => {
   const cleanProductId = resolveCleanProductId(productId);
   if (!cleanProductId) {
     throw new ApiError(400, "Invalid product ID");
   }
 
-  const cartObj = await getCart(guestId, userId);
+  const cartObj = await getCart(userId);
   const cartRaw = await Cart.findById(cartObj._id || cartObj.id);
   if (!cartRaw) throw new ApiError(404, "Cart not found");
 
@@ -175,26 +121,23 @@ export const addItemToCart = async (
 
   await recalculateCartPricing(cartRaw);
 
-  if (userId) {
-    try {
-      await Wishlist.removeProduct(userId, cleanProductId);
-    } catch {
-      // Ignore if wishlist removal fails
-    }
+  try {
+    await Wishlist.removeProduct(userId, cleanProductId);
+  } catch {
+    // Ignore if wishlist removal fails
   }
 
   return enhanceCart(cartRaw);
 };
 
 export const updateCartItemQuantity = async (
-  guestId: string,
+  userId: string,
   productId: any,
-  quantity: number,
-  userId?: string
+  quantity: number
 ) => {
   const cleanProductId = resolveCleanProductId(productId);
 
-  const cartObj = await getCart(guestId, userId);
+  const cartObj = await getCart(userId);
   const cartRaw = await Cart.findById(cartObj._id || cartObj.id);
   if (!cartRaw) throw new ApiError(404, "Cart not found");
 
@@ -214,13 +157,12 @@ export const updateCartItemQuantity = async (
 };
 
 export const removeItemFromCart = async (
-  guestId: string,
-  productId: any,
-  userId?: string
+  userId: string,
+  productId: any
 ) => {
   const cleanProductId = resolveCleanProductId(productId);
 
-  const cartObj = await getCart(guestId, userId);
+  const cartObj = await getCart(userId);
   const cartRaw = await Cart.findById(cartObj._id || cartObj.id);
   if (!cartRaw) throw new ApiError(404, "Cart not found");
 
@@ -260,11 +202,10 @@ export const resolveLocationObjectId = async (stateVal: any): Promise<Types.Obje
 };
 
 export const updateCartShippingAddress = async (
-  guestId: string,
-  shipping_address: any,
-  userId?: string
+  userId: string,
+  shipping_address: any
 ) => {
-  const cartObj = await getCart(guestId, userId);
+  const cartObj = await getCart(userId);
   const cartRaw = await Cart.findById(cartObj._id || cartObj.id);
   if (!cartRaw) throw new ApiError(404, "Cart not found");
 
@@ -282,8 +223,8 @@ export const updateCartShippingAddress = async (
   return enhanceCart(cartRaw);
 };
 
-export const clearCart = async (guestId: string, userId?: string) => {
-  const cartObj = await getCart(guestId, userId);
+export const clearCart = async (userId: string) => {
+  const cartObj = await getCart(userId);
   const cartRaw = await Cart.findById(cartObj._id || cartObj.id);
   if (!cartRaw) throw new ApiError(404, "Cart not found");
 
@@ -295,15 +236,12 @@ export const clearCart = async (guestId: string, userId?: string) => {
 };
 
 export const checkoutCart = async (
-  guestId: string,
-  data: { payment_method: "cod" | "online"; shipping_address?: any },
-  userId?: string
+  userId: string,
+  data: { payment_method: "cod" | "online"; shipping_address?: any }
 ) => {
-  const cartObj = await getCart(guestId, userId);
+  const cartObj = await getCart(userId);
   const cartRaw = await Cart.findById(cartObj._id || cartObj.id);
   if (!cartRaw) throw new ApiError(404, "Cart not found");
-
-  if (!userId && !cartRaw.user) throw new ApiError(400, "User is required for checkout");
 
   if (data.shipping_address) {
     const rawState = data.shipping_address.state || cartRaw.shipping_address?.state;
@@ -367,8 +305,7 @@ export const checkoutCart = async (
 
   // Convert Cart to placed Order
   const newOrder = await new Order({
-    user: userId ? new Types.ObjectId(userId) : cartRaw.user,
-    guest_id: guestId,
+    user: new Types.ObjectId(userId),
     items: cartRaw.items.map((i: any) => ({
       product: i.product,
       name: i.name,

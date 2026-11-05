@@ -13,20 +13,7 @@ api.interceptors.request.use((config) => {
       config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
     }
-    let cartId = localStorage.getItem('torque-cart-id');
-    if (!cartId) {
-      const persisted = localStorage.getItem('torque-cart-identity');
-      if (persisted) {
-        try {
-          const parsed = JSON.parse(persisted);
-          cartId = parsed?.state?.cartId;
-        } catch {}
-      }
-    }
-    if (cartId) {
-      config.headers = config.headers || {};
-      config.headers['x-cart-id'] = cartId;
-    }
+
   }
   return config;
 });

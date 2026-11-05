@@ -26,7 +26,6 @@ export const useCartModule = (exported) => {
 
   const cartState = useCartStore((s) => s.cart);
   const loading = useCartStore((s) => s.loading?.global || false);
-  const cartId = useCartStore((s) => s.cartId);
 
   // ─── Modal Openers ──────────────────────────────────────────────────────────
   const openCreate = (product) => {
@@ -57,9 +56,21 @@ export const useCartModule = (exported) => {
   };
 
   // ─── Core Cart API Operations Delegated Directly to Crud Factory ──────────
-  const fetchCart = () => crud.get();
+  const fetchCart = () => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+    if (!token) {
+      useCartStore.getState().set({ items: [], pricing: { subtotal: 0, tax: 0, total_weight: 0, shipping_cost: 0, total: 0 } });
+      return Promise.resolve(null);
+    }
+    return crud.get({ __options: { toast: false, error: false, silent: true } });
+  };
 
   const addToCart = async (product, quantity = 1) => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+    if (!token) {
+      toast.error("Please log in to add items to your cart");
+      return null;
+    }
     const cleanProductId = resolveProductId(product);
     const data = await crud.addItem({ productId: cleanProductId, quantity });
 
@@ -183,16 +194,14 @@ export const useCartModule = (exported) => {
     get shipping_address() {
       return useCartStore.getState().cart?.shipping_address;
     },
-    get cartId() {
-      return useCartStore.getState().cartId;
-    },
+
     get loading() {
       return useCartStore.getState().loading;
     },
     get totalItems() {
       return this.state.reduce((sum, item) => sum + (item.quantity || 0), 0);
     },
-    fetch: () => crud.get(),
+    fetch: () => fetchCart(),
     fetchCart,
     addToCart,
     removeFromCart,

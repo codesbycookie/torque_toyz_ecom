@@ -14,15 +14,8 @@ export const resolveProductId = (target) => {
   return String(target._id || target.id || "");
 };
 
-export const getCartHeaders = (getCartIdState, initCartId) => {
-  let cartId = getCartIdState?.();
-  if (!cartId) {
-    try {
-      initCartId?.();
-      cartId = getCartIdState?.();
-    } catch {}
-  }
-  return { "x-cart-id": cartId || "guest-session" };
+export const getCartHeaders = () => {
+  return {};
 };
 
 export const combineSavedAddresses = (user, storedAddresses = []) => {

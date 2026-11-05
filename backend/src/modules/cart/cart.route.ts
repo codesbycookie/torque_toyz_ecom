@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { optionalAuthMiddleware } from "@core/middlewares/optionalAuth.middleware.ts";
+import { authMiddleware } from "@core/middlewares/auth.middleware.ts";
 import { zodValidate } from "@core/middlewares/zod.validator.js";
 import {
   addItemSchema,
@@ -21,13 +21,15 @@ const router = Router();
 
 export const basePath = "/carts";
 
-// Direct Cart Routes
-router.get("/", optionalAuthMiddleware, getCart);
-router.post("/items", optionalAuthMiddleware, zodValidate(addItemSchema, "body", "AddItemSchema"), addItemToCart);
-router.put("/items", optionalAuthMiddleware, zodValidate(updateQuantitySchema, "body", "UpdateQuantitySchema"), updateCartItemQuantity);
-router.delete("/items/:productId", optionalAuthMiddleware, removeItemFromCart);
-router.put("/address", optionalAuthMiddleware, zodValidate(updateShippingAddressSchema, "body", "UpdateShippingAddressSchema"), updateCartAddress);
-router.delete("/", optionalAuthMiddleware, clearCart);
-router.post("/checkout", optionalAuthMiddleware, zodValidate(checkoutCartSchema, "body", "CheckoutCartSchema"), checkoutCart);
+router.use(authMiddleware);
+
+// Direct Cart Routes (All require logged in user)
+router.get("/", getCart);
+router.post("/items", zodValidate(addItemSchema, "body", "AddItemSchema"), addItemToCart);
+router.put("/items", zodValidate(updateQuantitySchema, "body", "UpdateQuantitySchema"), updateCartItemQuantity);
+router.delete("/items/:productId", removeItemFromCart);
+router.put("/address", zodValidate(updateShippingAddressSchema, "body", "UpdateShippingAddressSchema"), updateCartAddress);
+router.delete("/", clearCart);
+router.post("/checkout", zodValidate(checkoutCartSchema, "body", "CheckoutCartSchema"), checkoutCart);
 
 export default router;
