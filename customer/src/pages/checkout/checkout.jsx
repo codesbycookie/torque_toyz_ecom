@@ -1,12 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useApi } from "@/core/contexts/api.context";
 import {
   CreditCard,
-  Banknote,
   ShieldCheck,
   Truck,
   ArrowLeft,
@@ -167,57 +165,24 @@ export default function Checkout() {
                   </div>
 
                   <div className="p-5 sm:p-6 space-y-4">
-                    <RadioGroup
-                      value={paymentMethod}
-                      onValueChange={setPaymentMethod}
-                      className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-                    >
-                      {/* Razorpay Online */}
-                      <label
-                        className={cn(
-                          "flex items-start gap-3.5 p-4 rounded-xl border transition-all bg-card hover:border-primary/50 cursor-pointer",
-                          paymentMethod === "online"
-                            ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
-                            : "border-border/80"
-                        )}
-                      >
-                        <RadioGroupItem value="online" id="pay-online" className="mt-1" />
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <CreditCard className="size-4 text-primary" />
-                            <span className="font-bold text-sm text-foreground">
-                              Online UPI / Cards
-                            </span>
-                          </div>
-                          <p className="text-xs text-muted-foreground leading-relaxed">
-                            Razorpay secure gateway. Supports UPI (Google Pay, PhonePe, Paytm), Netbanking, and Credit/Debit Cards.
-                          </p>
+                    <div className="flex items-start gap-4 p-4 rounded-xl border border-primary bg-primary/5 ring-1 ring-primary shadow-xs">
+                      <div className="size-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 text-primary">
+                        <CreditCard className="size-5" />
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-foreground">
+                            Online Payment (Razorpay)
+                          </span>
+                          <Badge className="bg-primary/20 text-primary border-primary/30 text-[10px] font-semibold py-0">
+                            Prepaid Only
+                          </Badge>
                         </div>
-                      </label>
-
-                      {/* Cash on Delivery */}
-                      <label
-                        className={cn(
-                          "flex items-start gap-3.5 p-4 rounded-xl border transition-all bg-card hover:border-primary/50 cursor-pointer",
-                          paymentMethod === "cod"
-                            ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
-                            : "border-border/80"
-                        )}
-                      >
-                        <RadioGroupItem value="cod" id="pay-cod" className="mt-1" />
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <Banknote className="size-4 text-primary" />
-                            <span className="font-bold text-sm text-foreground">
-                              Cash on Delivery (COD)
-                            </span>
-                          </div>
-                          <p className="text-xs text-muted-foreground leading-relaxed">
-                            Pay directly upon physical delivery at your doorstep via cash or courier UPI.
-                          </p>
-                        </div>
-                      </label>
-                    </RadioGroup>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          Razorpay secure checkout. Supports UPI (Google Pay, PhonePe, Paytm, BHIM), Netbanking, and Credit/Debit Cards.
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -229,9 +194,7 @@ export default function Checkout() {
                 >
                   {isProcessing
                     ? "Placing Order..."
-                    : paymentMethod === "cod"
-                      ? `Confirm Order (COD) - ₹${grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
-                      : `Pay ₹${grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })} via Razorpay`}
+                    : `Pay ₹${grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })} via Razorpay`}
                   <ArrowRight className="size-4" />
                 </Button>
               </form>

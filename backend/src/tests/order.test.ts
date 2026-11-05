@@ -61,7 +61,7 @@ describe('Order API Endpoint Suite', () => {
       {
         items: [{ product: testProductId, quantity: 1 }],
         shipping_address: { state: nonExistentLocation, pincode: 600001 },
-        payment_method: 'cod',
+        payment_method: 'online',
       },
       token
     );
@@ -74,7 +74,7 @@ describe('Order API Endpoint Suite', () => {
       {
         items: [{ product: testProductId, quantity: 2 }],
         shipping_address: { state: testLocationId, pincode: 600001 },
-        payment_method: 'cod',
+        payment_method: 'online',
       },
       token
     );
@@ -96,7 +96,7 @@ describe('Order API Endpoint Suite', () => {
       {
         items: [{ product: testProductId, quantity: 999 }],
         shipping_address: { state: testLocationId, pincode: 600001 },
-        payment_method: 'cod',
+        payment_method: 'online',
       },
       token
     );

@@ -21,7 +21,7 @@ export const updateShippingAddressSchema = z.object({
 });
 
 export const checkoutCartSchema = z.object({
-  payment_method: z.enum(["cod", "online"]),
+  payment_method: z.enum(["online"]).default("online"),
   shipping_address: z
     .object({
       door: z.string().optional(),

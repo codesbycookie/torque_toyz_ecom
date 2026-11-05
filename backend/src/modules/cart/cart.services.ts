@@ -237,7 +237,7 @@ export const clearCart = async (userId: string) => {
 
 export const checkoutCart = async (
   userId: string,
-  data: { payment_method: "cod" | "online"; shipping_address?: any }
+  data: { payment_method: "online"; shipping_address?: any }
 ) => {
   const cartObj = await getCart(userId);
   const cartRaw = await Cart.findById(cartObj._id || cartObj.id);

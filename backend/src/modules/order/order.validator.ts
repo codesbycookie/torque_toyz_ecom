@@ -14,7 +14,7 @@ export const createOrderSchema = z.object({
         state: z.string().min(1, 'Delivery state is required'), // location ObjectId
         pincode: z.number().int().positive(),
     }),
-    payment_method: z.enum(['cod', 'online']),
+    payment_method: z.enum(['online']).default('online'),
 });
 
 export const updateStatusSchema = z.object({

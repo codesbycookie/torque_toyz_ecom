@@ -104,7 +104,7 @@ export const useCartModule = (exported) => {
 
   // ─── High-Level Checkout Orchestrator ─────────────────────────────────────
   const processCheckout = async ({
-    paymentMethod,
+    paymentMethod = "online",
     address,
     prefill = {},
     paymentsModule,
@@ -112,17 +112,10 @@ export const useCartModule = (exported) => {
     onPendingOnline,
   }) => {
     // 1. Create order draft via CRUD checkout (error handled by crudFactory)
-    const res = await checkoutDraft(paymentMethod, address);
+    const res = await checkoutDraft("online", address);
     if (!res) return null;
 
-    // 2. If Cash on Delivery, finish directly
-    if (paymentMethod === "cod") {
-      toast.success("Order placed successfully with Cash on Delivery!");
-      if (onSuccess) await onSuccess(res);
-      return res;
-    }
-
-    // 3. Online payment via Razorpay
+    // 2. Online payment via Razorpay
     const pm = paymentsModule || exported?.payments || exported?.payment;
     if (!pm?.payOrder) {
       toast.info("Order placed. You can complete payment from your Orders page.");
