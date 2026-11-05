@@ -12,7 +12,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuPortal,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Check, Eye } from "lucide-react";
+import { MoreHorizontal, Check, Eye, Truck } from "lucide-react";
 import { Hint } from "@/core/utils/tooltip.util";
 import {
   ORDER_STATUSES,
@@ -138,6 +138,16 @@ export const useOrderColumns = (orders) => {
                   <Eye className="mr-2 size-4" />
                   View Details
                 </DropdownMenuItem>
+
+                {(order.status === "shipped" || order.status === "delivered" || order.delivery_partner_url) && (
+                  <DropdownMenuItem
+                    onClick={() => orders.openUpdateTrackingUrl(order)}
+                    className="font-medium text-sky-600 dark:text-sky-400 focus:text-sky-600 dark:focus:text-sky-400"
+                  >
+                    <Truck className="mr-2 size-4 text-sky-500" />
+                    Update Tracking URL
+                  </DropdownMenuItem>
+                )}
 
                 {canRefund && (
                   <DropdownMenuItem

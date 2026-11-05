@@ -34,6 +34,7 @@ export const useOrderModule = (exported) => {
       exported,
       onOpenChangeStatus: (ord, initialStatus) => openChangeStatus(ord, initialStatus),
       onOpenRefund: (ord) => openRefund(ord),
+      onOpenUpdateTrackingUrl: (ord) => openUpdateTrackingUrl(ord),
     });
   };
 
@@ -143,6 +144,12 @@ export const useOrderModule = (exported) => {
         toast.success(`Order ${order.code} cancelled`);
         return;
       }
+
+      if (status === "shipped" && !trackingUrl && !order.delivery_partner_url) {
+        toast.success(`Order ${order.code} marked as shipped`);
+        openUpdateTrackingUrl({ ...order, status: "shipped" });
+        return;
+      }
     }
 
     toast.success(`Order ${order.code} updated to ${status}`);
@@ -161,6 +168,14 @@ export const useOrderModule = (exported) => {
     });
   };
 
+  const openUpdateTrackingUrl = (order) => {
+    return openModal(modals.updateTrackingUrl, {
+      order,
+      submitFn: (ord, url) => setDeliveryPartnerUrl(ord, url),
+      exported,
+    });
+  };
+
   const setPaymentStatus = (order, paymentStatus) => {
     return crud.updatePaymentStatus(order._id, { status: paymentStatus }).then(() => {
       update(order._id, {
@@ -173,6 +188,12 @@ export const useOrderModule = (exported) => {
   const setDeliveryPartnerUrl = (order, url) => {
     return crud.updateDeliveryPartnerUrl(order._id, { url, delivery_partner_url: url }).then(() => {
       update(order._id, { delivery_partner_url: url });
+      if (store.current?._id === order._id) {
+        setCurrent({
+          ...store.current,
+          delivery_partner_url: url,
+        });
+      }
       toast.success(`Tracking link updated for ${order.code}`);
     });
   };
@@ -205,6 +226,7 @@ export const useOrderModule = (exported) => {
     openDelete,
     openRetrieve,
     openChangeStatus,
+    openUpdateTrackingUrl,
     setStatus,
     setPaymentStatus,
     setDeliveryPartnerUrl,

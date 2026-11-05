@@ -364,6 +364,7 @@ export const ViewOrder = ({
   order,
   onOpenChangeStatus,
   onOpenRefund,
+  onOpenUpdateTrackingUrl,
   closeModal = () => { },
 }) => {
   if (!order) return null;
@@ -599,26 +600,49 @@ export const ViewOrder = ({
           </div>
 
           {/* Courier & Tracking URL Card */}
-          {order.delivery_partner_url && (
-            <div className="rounded-xl border border-sky-500/20 bg-sky-500/5 p-4 space-y-2">
+          {(order.delivery_partner_url || order.status === "shipped" || order.status === "delivered") && (
+            <div className="rounded-xl border border-sky-500/20 bg-sky-500/5 p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sky-700 dark:text-sky-300 font-semibold text-sm">
                   <Truck className="size-4" />
                   Delivery Tracking
                 </div>
-                <a
-                  href={order.delivery_partner_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline"
-                >
-                  Track Shipment
-                  <ExternalLink className="size-3" />
-                </a>
+                <div className="flex items-center gap-2">
+                  {onOpenUpdateTrackingUrl && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        closeModal();
+                        onOpenUpdateTrackingUrl(order);
+                      }}
+                      className="h-7 text-xs border-sky-500/30 text-sky-700 dark:text-sky-300 hover:bg-sky-500/10 font-medium"
+                    >
+                      {order.delivery_partner_url ? "Update Tracking URL" : "Add Tracking URL"}
+                    </Button>
+                  )}
+                  {order.delivery_partner_url && (
+                    <a
+                      href={order.delivery_partner_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline"
+                    >
+                      Track Shipment
+                      <ExternalLink className="size-3" />
+                    </a>
+                  )}
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground font-mono truncate" title={order.delivery_partner_url}>
-                {order.delivery_partner_url}
-              </p>
+              {order.delivery_partner_url ? (
+                <p className="text-xs text-muted-foreground font-mono truncate" title={order.delivery_partner_url}>
+                  {order.delivery_partner_url}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground italic">
+                  No tracking URL provided yet. Click &quot;Add Tracking URL&quot; to configure shipment telemetry.
+                </p>
+              )}
             </div>
           )}
 
@@ -860,6 +884,115 @@ export const ViewOrder = ({
           </Button>
         </DialogClose>
       </DialogFooter>
+    </DialogContent>
+  );
+};
+
+export const UpdateTrackingUrl = ({
+  order,
+  submitFn = () => { },
+  closeModal = () => { },
+}) => {
+  const [trackingUrl, setTrackingUrl] = useState(order?.delivery_partner_url || "");
+  const [submitting, setSubmitting] = useState(false);
+
+  if (!order) return null;
+
+  const handleSubmit = async (e) => {
+    e?.preventDefault();
+    const trimmed = trackingUrl.trim();
+    if (!trimmed) {
+      toast.error("Please enter a tracking URL");
+      return;
+    }
+    try {
+      setSubmitting(true);
+      await submitFn(order, trimmed);
+      closeModal();
+    } catch (err) {
+      console.error("Failed to update tracking URL:", err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <DialogContent className="sm:max-w-md w-full">
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2 text-lg">
+          <Truck className="size-5 text-primary" />
+          Update Tracking URL
+        </DialogTitle>
+        <DialogDescription>
+          Set or update the delivery partner tracking link for order{" "}
+          <span className="font-mono font-semibold text-foreground">{order.code}</span>
+        </DialogDescription>
+      </DialogHeader>
+
+      <form onSubmit={handleSubmit} className="space-y-4 py-2">
+        <div className="flex justify-between items-center p-3 rounded-lg bg-muted/40 border text-sm">
+          <span className="text-muted-foreground font-medium">Order Status</span>
+          <Badge className={ORDER_STATUS_STYLES[order.status] || "bg-secondary text-secondary-foreground"}>
+            {order.status}
+          </Badge>
+        </div>
+
+        {order.delivery_partner_url ? (
+          <div className="space-y-1.5 p-3 rounded-lg border bg-sky-500/5 border-sky-500/20 text-xs">
+            <div className="flex items-center justify-between text-muted-foreground font-medium">
+              <span>Current Tracking URL:</span>
+              <a
+                href={order.delivery_partner_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline inline-flex items-center gap-1 font-semibold"
+              >
+                Open Link <ExternalLink className="size-3" />
+              </a>
+            </div>
+            <p className="font-mono text-foreground truncate" title={order.delivery_partner_url}>
+              {order.delivery_partner_url}
+            </p>
+          </div>
+        ) : (
+          <div className="p-3 rounded-lg border border-dashed text-xs text-muted-foreground bg-muted/20">
+            No tracking URL is currently assigned to this order.
+          </div>
+        )}
+
+        <div className="space-y-2">
+          <Label htmlFor="trackingUrlInput" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Tracking / Courier URL <span className="text-destructive">*</span>
+          </Label>
+          <Input
+            id="trackingUrlInput"
+            type="url"
+            placeholder="https://track.shiprocket.in/track/..."
+            value={trackingUrl}
+            onChange={(e) => setTrackingUrl(e.target.value)}
+            required
+            autoFocus
+          />
+          <p className="text-xs text-muted-foreground">
+            Customers will see this tracking link and carrier iframe directly in their tracking portal.
+          </p>
+        </div>
+
+        <DialogFooter className="mt-4 gap-2">
+          <DialogClose asChild>
+            <Button variant="outline" type="button" size="default">
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button
+            type="submit"
+            size="default"
+            disabled={submitting || !trackingUrl.trim() || trackingUrl.trim() === (order.delivery_partner_url || "")}
+          >
+            {submitting ? "Saving..." : "Save Tracking URL"}
+          </Button>
+        </DialogFooter>
+      </form>
     </DialogContent>
   );
 };
