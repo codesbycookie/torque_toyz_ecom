@@ -60,7 +60,8 @@ export const useOrderModule = () => {
   return {
     crud,
     get state() {
-      return useOrderStore.getState().list || [];
+      const l = useOrderStore.getState().list;
+      return Array.isArray(l) ? l : [];
     },
     get list() {
       return this.state;

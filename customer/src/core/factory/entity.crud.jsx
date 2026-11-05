@@ -145,11 +145,14 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
 
 
         const data = res?.data;
+        const isCompositeCollection = ['cart', 'wishlist'].includes(entity?.toLowerCase());
 
-        if (SET_KEYS.includes(key)) {
+        if (['getOne', 'getBySlug', 'getProductBySlug'].includes(key)) {
+          store?.setCurrent?.(data);
+        } else if (SET_KEYS.includes(key)) {
           if (Array.isArray(data)) {
             store?.set?.(data);
-          } else if (data && typeof data === 'object' && (data.items || data.products)) {
+          } else if (isCompositeCollection && data && typeof data === 'object') {
             store?.set?.(data);
             store?.setCurrent?.(data);
           } else {
@@ -161,7 +164,7 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
         }
 
         if (ADD_KEYS.includes(key) && !callOptions.skipStore) {
-          if (data && typeof data === 'object' && !Array.isArray(data) && (data.items || data.products)) {
+          if (isCompositeCollection && data && typeof data === 'object' && !Array.isArray(data)) {
             store?.set?.(data);
             store?.setCurrent?.(data);
           } else {
@@ -170,7 +173,7 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
         }
 
         if (UPDATE_KEYS.includes(key)) {
-          if (data && typeof data === 'object' && !Array.isArray(data) && (data.items || data.products)) {
+          if (isCompositeCollection && data && typeof data === 'object' && !Array.isArray(data)) {
             store?.set?.(data);
             store?.setCurrent?.(data);
           } else {
@@ -180,7 +183,7 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
         }
 
         if (DELETE_KEYS.includes(key)) {
-          if (data && typeof data === 'object' && !Array.isArray(data) && (data.items || data.products)) {
+          if (isCompositeCollection && data && typeof data === 'object' && !Array.isArray(data)) {
             store?.set?.(data);
             store?.setCurrent?.(data);
           } else if (key === 'clear') {

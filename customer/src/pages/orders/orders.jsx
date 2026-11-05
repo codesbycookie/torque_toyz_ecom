@@ -83,7 +83,14 @@ export default function Orders() {
   const { orders, payments } = useApi();
   const { loadOnly, loading: isLoadLoading } = useLoad();
 
-  const orderList = orders.state || orders.list || [];
+  const rawList = orders.state || orders.list;
+  const orderList = Array.isArray(rawList)
+    ? rawList
+    : Array.isArray(rawList?.data)
+    ? rawList.data
+    : Array.isArray(rawList?.items)
+    ? rawList.items
+    : [];
   const isLoading = Boolean(orders.loading) || isLoadLoading;
   const pagination = orders.pagination || {
     page: 1,

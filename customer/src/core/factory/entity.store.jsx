@@ -77,7 +77,7 @@ export const createEntityStore = () => {
         },
       }),
 
-    set: (items) => set({ list: items }),
+    set: (items) => set({ list: Array.isArray(items) ? items : [] }),
 
     add: (item) =>
       set((state) => ({
@@ -86,12 +86,12 @@ export const createEntityStore = () => {
 
     update: (id, updated) =>
       set((state) => ({
-        list: state.list.map((i) => (i._id === id ? { ...i, ...updated } : i)),
+        list: Array.isArray(state.list) ? state.list.map((i) => (i._id === id ? { ...i, ...updated } : i)) : [],
       })),
 
     remove: (id) =>
       set((state) => ({
-        list: state.list.filter((i) => i._id !== id),
+        list: Array.isArray(state.list) ? state.list.filter((i) => i._id !== id) : [],
       })),
 
     setPagination: (pagination) =>
