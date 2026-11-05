@@ -77,9 +77,16 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
 
     crud[key] = async (...args) => {
       const lastArg = args[args.length - 1];
-      const isOptions = lastArg && typeof lastArg === 'object' && lastArg.__options;
+      const isOptions =
+        lastArg &&
+        typeof lastArg === 'object' &&
+        !Array.isArray(lastArg) &&
+        (lastArg.__options ||
+          lastArg.toast !== undefined ||
+          lastArg.error !== undefined ||
+          lastArg.silent !== undefined);
 
-      const callOptions = isOptions ? lastArg.__options : {};
+      const callOptions = isOptions ? (lastArg.__options || lastArg) : {};
       if (isOptions) args.pop();
 
       beginLoading(loadingKey);
@@ -215,13 +222,18 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
 
         return data;
       } catch (err) {
+        const isAuthError = err?.response?.status === 401 || err?.response?.status === 403;
+        const isWishlistGet = entity?.toLowerCase() === 'wishlist' && key === 'get';
         const shouldToast =
           callOptions.error !== false &&
-          !callOptions.silent;
+          callOptions.toast !== false &&
+          !callOptions.silent &&
+          !isWishlistGet &&
+          !(isAuthError && SET_KEYS.includes(key));
 
         handleApiError(err, `Failed to ${key} ${entity}`, {
           toast: shouldToast,
-          silent: callOptions.silent === true,
+          silent: callOptions.silent === true || isWishlistGet || (isAuthError && SET_KEYS.includes(key)),
         });
 
         throw err;

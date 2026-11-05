@@ -31,7 +31,7 @@ export default function Cart() {
   const { cart, wishlist } = useApi();
   const { state: items = [], updateQuantity, removeFromCart, pricing, clearCart, loading: isCartStoreLoading } = cart;
   const { addProduct: addToWishlist } = wishlist;
-  const { load, loading: isLoadLoading } = useLoad();
+  const { load, loading } = useLoad();
 
   const [isUpdatingId, setIsUpdatingId] = useState(null);
   const [isClearing, setIsClearing] = useState(false);

@@ -29,7 +29,20 @@ export const useWishlistModule = () => {
     return openModal(modals.view, { product });
   };
 
-  const fetchAll = () => crud.get();
+  const fetchAll = async (options = {}) => {
+    try {
+      return await crud.get({
+        __options: {
+          toast: false,
+          error: false,
+          silent: true,
+          ...(options?.__options || options),
+        },
+      });
+    } catch {
+      return null;
+    }
+  };
   const addProduct = (productId) => crud.addProduct({ product: productId });
   const removeProduct = (productId, options) => crud.removeProduct(productId, options);
   const clear = () => crud.clear();
