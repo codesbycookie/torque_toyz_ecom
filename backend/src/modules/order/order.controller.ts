@@ -8,6 +8,7 @@ import sendResponse from "@core/constants/responsewrapper.constant.ts";
 import { buildQuery } from "@core/constants/querybuilder.constant.ts";
 import { wrapControllers } from "@core/constants/wrapcontroller.constant.ts";
 import { AccessRequest } from "@core/middlewares/access.middleware.ts";
+import { ApiError } from "@core/errors/api.error.ts";
 
 const orderStatus = createStatusControllers(
   {
@@ -54,13 +55,16 @@ const controllers = {
   },
 
   updateOrderStatus: async (
-    req: Request<
+    req: AccessRequest<
       { id: string },
       {},
       { status: string; note?: string; delivery_partner_url?: string; url?: string; tracking_url?: string }
     >,
     res: Response
   ) => {
+    if (!req.user || !["admin", "super_admin"].includes(req.user.role)) {
+      throw new ApiError(403, "Only admins can update or cancel order status", "FORBIDDEN");
+    }
     const { id } = req.params;
     const { status, note } = req.body;
     const trackingUrl = req.body.delivery_partner_url || req.body.url || req.body.tracking_url;
