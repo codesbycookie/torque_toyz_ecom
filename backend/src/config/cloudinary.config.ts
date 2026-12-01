@@ -20,6 +20,17 @@ const storage = ENV.NODE_ENV === 'test'
 
         if (req.baseUrl.includes('/users')) {
           folder = 'torque_toyz/users';
+        } else if (req.baseUrl.includes('/categories')) {
+          const cleanName = req.body.name
+            ? req.body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+            : 'unknown-category';
+
+          folder = `torque_toyz/categories/${cleanName}`;
+
+          // @ts-ignore
+          req._fileCounter = (req._fileCounter || 0) + 1;
+          // @ts-ignore
+          public_id = `${cleanName}_${req._fileCounter}`;
         } else if (req.baseUrl.includes('/products')) {
           // Clean the product name (e.g., "Hot Wheels!" -> "hot-wheels")
           const cleanName = req.body.name 

@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { upload } from '@config/cloudinary.config.ts';
+import { parseCategoryUpload } from '@core/middlewares/uploadparser.middleware.ts';
 import { authMiddleware } from '@core/middlewares/auth.middleware.ts';
 import { zodValidate } from '@core/middlewares/zod.validator.js';
 import {
@@ -30,8 +32,20 @@ router.get('/:id', getCategoryById);
 // protected — admin manages categories
 router.use(authMiddleware);
 
-router.post('/', zodValidate(createCategorySchema, 'body', 'CreateCategorySchema'), createCategory);
-router.put('/:id', zodValidate(updateCategorySchema, 'body', 'UpdateCategorySchema'), updateCategory);
+router.post(
+  '/',
+  upload.array('images', 5),
+  parseCategoryUpload,
+  zodValidate(createCategorySchema, 'body', 'CreateCategorySchema'),
+  createCategory
+);
+router.put(
+  '/:id',
+  upload.array('images', 5),
+  parseCategoryUpload,
+  zodValidate(updateCategorySchema, 'body', 'UpdateCategorySchema'),
+  updateCategory
+);
 router.patch(
   '/:id/active-status',
   zodValidate(setCategoryActiveStatusSchema, 'body', 'SetCategoryActiveStatusSchema'),

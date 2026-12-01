@@ -570,7 +570,15 @@ export default function Navbar() {
                         className="flex items-center justify-between text-xs py-2 px-2.5 rounded-xl cursor-pointer hover:bg-muted/80"
                       >
                         <div className="flex items-center gap-2 text-foreground font-medium">
-                          <Car className="size-3.5 text-muted-foreground" />
+                          {cat.images?.[0] ? (
+                            <img
+                              src={cat.images[0]}
+                              alt={cat.name}
+                              className="size-5 rounded object-cover border border-border/60 shrink-0"
+                            />
+                          ) : (
+                            <Car className="size-3.5 text-muted-foreground" />
+                          )}
                           <span>{cat.name}</span>
                         </div>
                         <span className="text-[10px] text-muted-foreground font-mono">
@@ -1008,7 +1016,15 @@ export default function Navbar() {
                         className="flex items-center justify-between text-xs py-2 px-2.5 rounded-xl cursor-pointer hover:bg-muted/80"
                       >
                         <div className="flex items-center gap-2 text-foreground font-medium">
-                          <Car className="size-3.5 text-muted-foreground" />
+                          {cat.images?.[0] ? (
+                            <img
+                              src={cat.images[0]}
+                              alt={cat.name}
+                              className="size-5 rounded object-cover border border-border/60 shrink-0"
+                            />
+                          ) : (
+                            <Car className="size-3.5 text-muted-foreground" />
+                          )}
                           <span>{cat.name}</span>
                         </div>
                         <span className="text-[10px] text-muted-foreground font-mono">

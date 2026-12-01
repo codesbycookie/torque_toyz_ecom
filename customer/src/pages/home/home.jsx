@@ -260,19 +260,18 @@ export default function Home() {
                 <span>Top Categories</span>
                 <Car className="size-4 text-primary opacity-80 group-hover:opacity-100 transition-opacity" />
               </h3>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 {(categoriesList.length > 0
                   ? categoriesList.slice(0, 4)
                   : [
-                      { name: "Diecast Models", icon: "🏎️" },
-                      { name: "RC Cars", icon: "🎮" },
-                      { name: "F1 Collectibles", icon: "🏁" },
-                      { name: "Supercars", icon: "✨" },
+                      { name: "Diecast Models" },
+                      { name: "RC Cars" },
+                      { name: "F1 Collectibles" },
+                      { name: "Supercars" },
                     ]
                 ).map((cat, i) => {
                   const catId = cat._id || cat.slug || cat.id;
-                  const displayName =
-                    cat.name.length > 18 ? `${cat.name.slice(0, 16)}...` : cat.name;
+                  const catImage = cat.images?.[0];
                   return (
                     <button
                       key={catId || i}
@@ -282,14 +281,22 @@ export default function Home() {
                           catId ? `/products?category=${catId}` : "/products",
                         )
                       }
-                      className="p-3 rounded-xl bg-muted/40 hover:bg-primary/10 border border-border/60 hover:border-primary/40 text-left transition-all duration-200 group/item"
+                      className="group/item p-2 rounded-xl bg-muted/30 hover:bg-primary/10 border border-border/50 hover:border-primary/40 text-left transition-all duration-200 cursor-pointer"
                     >
-                      <p className="text-xs font-bold truncate group-hover/item:text-primary transition-colors">
-                        {displayName}
+                      <div className="aspect-[4/3] rounded-lg overflow-hidden bg-muted mb-1.5 border border-border/40 flex items-center justify-center">
+                        {catImage ? (
+                          <img
+                            src={catImage}
+                            alt={cat.name}
+                            className="size-full object-cover group-hover/item:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <Car className="size-5 text-muted-foreground/60 group-hover/item:text-primary transition-colors" />
+                        )}
+                      </div>
+                      <p className="text-[11px] font-bold text-foreground group-hover/item:text-primary truncate transition-colors">
+                        {cat.name}
                       </p>
-                      <span className="text-[10px] text-muted-foreground mt-0.5 block">
-                        Explore →
-                      </span>
                     </button>
                   );
                 })}
@@ -297,7 +304,7 @@ export default function Home() {
             </div>
             <button
               onClick={() => navigate("/products")}
-              className="text-xs font-semibold text-primary hover:underline pt-5 mt-1 block text-left transition-colors"
+              className="text-xs font-semibold text-primary hover:underline pt-4 mt-1 block text-left transition-colors cursor-pointer"
             >
               See all categories →
             </button>
@@ -512,56 +519,88 @@ export default function Home() {
         )}
       </section>
       {/* ─── 5. FULL CATEGORY EXPLORATION TILES ─────────────────────── */}
-      {categoriesList.length > 0 && (
-        <section className="bg-card/50 border-y border-border/80 py-12">
+      {(loading || categoriesList.length > 0) && (
+        <section className="bg-muted/20 border-y border-border/80 py-12 sm:py-14">
           <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight text-foreground">
-                  Explore by Category
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Browse by vehicle class, scale, or brand
-                </p>
+            <div className="flex items-center justify-between mb-8 border-b border-border/80 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Layers className="size-4.5 text-primary" />
+                </div>
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-black tracking-tight text-foreground">
+                    Explore by Category
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Browse by vehicle class, scale, or brand
+                  </p>
+                </div>
               </div>
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 onClick={() => navigate("/products")}
-                className="text-xs font-semibold"
+                className="text-xs font-semibold text-primary hover:text-primary hover:bg-primary/10 cursor-pointer"
               >
                 All Departments
-                <ArrowRight className="ml-1.5 size-3.5" />
+                <ArrowRight className="ml-1 size-3.5" />
               </Button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
-              {categoriesList.slice(0, 12).map((cat) => {
-                const catId = cat._id || cat.slug || cat.id;
-                const displayName =
-                  cat.name.length > 20 ? `${cat.name.slice(0, 18)}...` : cat.name;
-                return (
-                  <button
-                    key={catId}
-                    title={cat.name}
-                    onClick={() => navigate(`/products?category=${catId}`)}
-                    className="p-4 rounded-xl border border-border/70 bg-card hover:bg-card/90 hover:border-primary/50 transition-all text-center flex flex-col items-center justify-center gap-2 group shadow-2xs cursor-pointer hover:-translate-y-0.5"
-                  >
-                    <div className="size-12 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary text-primary group-hover:text-primary-foreground transition-colors">
-                      <Car className="size-5" />
-                    </div>
-                    <div className="w-full">
-                      <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate">
-                        {displayName}
-                      </p>
-                      <span className="text-[10px] text-muted-foreground">
-                        Shop Now &rarr;
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            {loading && categoriesList.length === 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="aspect-[4/5] rounded-2xl bg-muted animate-pulse border border-border/60"
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4">
+                {categoriesList.slice(0, 12).map((cat) => {
+                  const catId = cat._id || cat.slug || cat.id;
+                  const catImage = cat.images?.[0];
+                  return (
+                    <button
+                      key={catId}
+                      title={cat.name}
+                      onClick={() => navigate(`/products?category=${catId}`)}
+                      className="group relative aspect-[4/5] rounded-2xl overflow-hidden border border-border/70 bg-neutral-900 text-left shadow-sm hover:shadow-xl hover:border-primary/60 transition-all duration-300 cursor-pointer hover:-translate-y-1"
+                    >
+                      {catImage ? (
+                        <img
+                          src={catImage}
+                          alt={cat.name}
+                          className="absolute inset-0 size-full object-cover group-hover:scale-108 transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 via-neutral-900 to-neutral-950 flex items-center justify-center">
+                          <Car className="size-10 text-white/25 group-hover:text-primary/60 transition-colors" />
+                        </div>
+                      )}
+
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/10 group-hover:from-black/95 transition-colors" />
+
+                      <div className="relative z-10 h-full p-3.5 sm:p-4 flex flex-col justify-end">
+                        <p className="text-sm sm:text-base font-extrabold text-white leading-tight line-clamp-2 drop-shadow-sm group-hover:text-primary transition-colors">
+                          {cat.name}
+                        </p>
+                        {cat.description && (
+                          <p className="text-[11px] text-neutral-300/90 line-clamp-1 mt-1">
+                            {cat.description}
+                          </p>
+                        )}
+                        <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-primary-foreground/90 bg-white/15 backdrop-blur-sm border border-white/15 rounded-full px-2.5 py-0.5 w-fit group-hover:bg-primary group-hover:border-primary group-hover:text-primary-foreground transition-colors">
+                          Shop Now
+                          <ArrowRight className="size-3 group-hover:translate-x-0.5 transition-transform" />
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </section>
       )}

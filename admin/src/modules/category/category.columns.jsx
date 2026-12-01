@@ -17,15 +17,33 @@ export const useCategoryColumns = (categories) => {
     {
       accessorKey: "name",
       header: () => Hint("Name", "Category name"),
-      cell: ({ row }) => (
-        <button
-          type="button"
-          onClick={() => categories.openView(row.original)}
-          className="font-semibold text-foreground hover:underline cursor-pointer text-left transition-colors"
-        >
-          {row.getValue("name")}
-        </button>
-      ),
+      cell: ({ row }) => {
+        const category = row.original;
+        const firstImage = category.images?.[0];
+        return (
+          <div className="flex items-center gap-3">
+            {firstImage ? (
+              <img
+                src={firstImage}
+                alt={category.name}
+                className="size-8 rounded-md object-cover border cursor-pointer shrink-0"
+                onClick={() => categories.openView(category)}
+              />
+            ) : (
+              <div className="size-8 rounded-md bg-muted border flex items-center justify-center shrink-0">
+                <span className="text-xs text-muted-foreground">-</span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => categories.openView(category)}
+              className="font-semibold text-foreground hover:underline cursor-pointer text-left transition-colors"
+            >
+              {row.getValue("name")}
+            </button>
+          </div>
+        );
+      },
     },
     {
       accessorKey: "description",

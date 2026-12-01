@@ -65,6 +65,7 @@ beforeAll(async () => {
 
   const category = await new Category({
     name: `Payment Test Category ${timestamp}`,
+    images: ["https://example.com/category.jpg"],
   }).save();
   testCategoryId = category._id.toString();
 

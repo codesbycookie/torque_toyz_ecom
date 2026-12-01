@@ -20,15 +20,44 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { categoryCreateSchema, categoryEditSchema } from "./category.schema";
 import CategoryForm from "./category.form";
 
+const toCategoryFormData = (values) => {
+  const images = values.images || [];
+  const uploadedImages = images.filter((image) => image instanceof File);
+
+  if (uploadedImages.length === 0) {
+    return values;
+  }
+
+  const formData = new FormData();
+
+  Object.entries(values).forEach(([key, value]) => {
+    if (key !== "images" && value !== undefined && value !== null) {
+      formData.append(key, String(value));
+    }
+  });
+
+  images.forEach((image) => {
+    if (image instanceof File) formData.append("images", image);
+    else formData.append("existingImages", image);
+  });
+
+  return formData;
+};
+
 export const Create = ({ submitFn = () => {}, closeModal = () => {} } = {}) => {
   const form = useForm({
     resolver: zodResolver(categoryCreateSchema),
-    defaultValues: { name: "", description: "", active: true },
+    defaultValues: { name: "", description: "", images: [], active: true },
   });
 
   const { run, loading, ErrorAlert, clearError } = useAsync(submitFn);
   useClearError(form, clearError);
-  const onSubmit = useSubmit({ run, form, onSuccess: closeModal });
+  const onSubmit = useSubmit({
+    run,
+    form,
+    transform: toCategoryFormData,
+    onSuccess: closeModal,
+  });
 
   return (
     <DialogContent className="w-xl">
@@ -61,13 +90,19 @@ export const Edit = ({ category, submitFn = () => {}, closeModal = () => {} } = 
     defaultValues: {
       name: category?.name || "",
       description: category?.description || "",
+      images: category?.images || [],
       active: category?.active ?? true,
     },
   });
 
   const { run, loading, ErrorAlert, clearError } = useAsync(submitFn);
   useClearError(form, clearError);
-  const onSubmit = useSubmit({ run, form, onSuccess: closeModal });
+  const onSubmit = useSubmit({
+    run,
+    form,
+    transform: toCategoryFormData,
+    onSuccess: closeModal,
+  });
 
   return (
     <DialogContent className="w-xl">
@@ -198,9 +233,17 @@ export const View = ({
       <DialogHeader className="gap-2 border-b pb-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pr-6">
           <div className="flex items-center gap-3">
-            <div className="size-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
-              <Layers className="size-6" />
-            </div>
+            {category.images?.[0] ? (
+              <img
+                src={category.images[0]}
+                alt={category.name}
+                className="size-12 rounded-xl object-cover border shrink-0"
+              />
+            ) : (
+              <div className="size-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
+                <Layers className="size-6" />
+              </div>
+            )}
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <DialogTitle className="text-xl font-bold tracking-tight">
@@ -379,6 +422,32 @@ export const View = ({
           </div>
         </div>
       </div>
+
+      {/* Category Photos */}
+      {category.images && category.images.length > 0 && (
+        <div className="rounded-xl border bg-card p-4 space-y-3">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b pb-2">
+            Category Photos ({category.images.length})
+          </h4>
+          <div className="flex flex-wrap gap-3">
+            {category.images.map((img, idx) => (
+              <a
+                key={`${img}-${idx}`}
+                href={img}
+                target="_blank"
+                rel="noreferrer"
+                className="block size-24 rounded-lg border overflow-hidden bg-muted hover:opacity-90 transition-opacity"
+              >
+                <img
+                  src={img}
+                  alt={`${category.name} ${idx + 1}`}
+                  className="size-full object-cover"
+                />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Footer */}
       <DialogFooter className="mt-2 pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-3">

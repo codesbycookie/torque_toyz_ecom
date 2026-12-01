@@ -49,6 +49,7 @@ describe("Category API Endpoint Suite", () => {
       {
         name: `Waterproof ${suffix}`,
         description: "Water-resistant products",
+        images: ["https://example.com/category.jpg"],
       },
       token,
     );
@@ -58,18 +59,35 @@ describe("Category API Endpoint Suite", () => {
       createdCategorySlug = data.slug;
       expect(data.slug).to.match(/^[a-z0-9-]+$/);
       expect(data.active).to.equal(true);
+      expect(data.images).to.deep.equal(["https://example.com/category.jpg"]);
     });
   });
 
+  it("should reject creation without images", async () => {
+    const res = await tester.post(
+      baseRoute,
+      { name: `No Image ${uniqueSuffix()}` },
+      token,
+    );
+    tester.assertValidationError(res);
+  });
+
   it("should reject creation with a name that is too short", async () => {
-    const res = await tester.post(baseRoute, { name: "A" }, token);
+    const res = await tester.post(
+      baseRoute,
+      { name: "A", images: ["https://example.com/category.jpg"] },
+      token,
+    );
     tester.assertValidationError(res);
   });
 
   it("should reject creating a duplicate category name", async () => {
     const category = await Category.findById(createdCategoryId);
-    console.log('category testing', category)
-    const res = await tester.post(baseRoute, { name: category!.name }, token);
+    const res = await tester.post(
+      baseRoute,
+      { name: category!.name, images: ["https://example.com/category.jpg"] },
+      token,
+    );
     tester.assertBadRequest(res);
   });
 
@@ -128,6 +146,7 @@ describe("Category API Endpoint Suite", () => {
     const suffix = uniqueSuffix();
     const category = await new Category({
       name: `In Use Category ${suffix}`,
+      images: ["https://example.com/category.jpg"],
     }).save();
     inUseCategoryId = category._id.toString();
 

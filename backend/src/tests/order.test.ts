@@ -26,7 +26,10 @@ beforeAll(async () => {
 
   const timestamp = Date.now();
 
-  const category = await new Category({ name: `Order Test Category ${timestamp}-${Math.random()}` }).save();
+  const category = await new Category({
+    name: `Order Test Category ${timestamp}-${Math.random()}`,
+    images: ["https://example.com/category.jpg"],
+  }).save();
 testCategoryId = category._id.toString();
 
 

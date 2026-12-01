@@ -73,3 +73,35 @@ export const parseProductUpload = (req: Request, res: Response, next: NextFuncti
 
   next();
 };
+
+export const parseCategoryUpload = (req: Request, res: Response, next: NextFunction) => {
+  const reqAny = req as any;
+  const existingImages = Array.isArray(req.body.existingImages)
+    ? req.body.existingImages
+    : req.body.existingImages
+      ? [req.body.existingImages]
+      : [];
+
+  if (reqAny.files && Array.isArray(reqAny.files) && reqAny.files.length > 0) {
+    const uploaded = reqAny.files.map((file: any) => file.path || 'http://dummy.url/test.jpg');
+    req.body.images = [...existingImages, ...uploaded];
+  } else if (reqAny.file) {
+    req.body.images = [...existingImages, reqAny.file.path || 'http://dummy.url/test.jpg'];
+  } else if (typeof req.body.images === 'string') {
+    try {
+      const parsed = JSON.parse(req.body.images);
+      req.body.images = Array.isArray(parsed) ? parsed : [req.body.images];
+    } catch {
+      req.body.images = req.body.images ? [req.body.images] : [];
+    }
+  } else if (existingImages.length > 0) {
+    req.body.images = existingImages;
+  }
+
+  delete req.body.existingImages;
+
+  if (req.body.active === 'true') req.body.active = true;
+  if (req.body.active === 'false') req.body.active = false;
+
+  next();
+};

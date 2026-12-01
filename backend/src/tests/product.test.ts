@@ -19,7 +19,10 @@ beforeAll(async () => {
   cleanupAdmin = setup.cleanup;
 
   const timestamp = Date.now();
-  const category = await new Category({ name: `Product Test Category ${timestamp}` }).save();
+  const category = await new Category({
+    name: `Product Test Category ${timestamp}`,
+    images: ["https://example.com/category.jpg"],
+  }).save();
   testCategoryId = category._id.toString();
 });
 

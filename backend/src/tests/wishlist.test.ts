@@ -22,7 +22,10 @@ beforeAll(async () => {
   userId = setup.user._id.toString(); // fixed
 
   const timestamp = Date.now();
-  const category = await new Category({ name: `Wishlist Test Category ${timestamp}-${Math.random()}`,  }).save();
+  const category = await new Category({
+    name: `Wishlist Test Category ${timestamp}-${Math.random()}`,
+    images: ["https://example.com/category.jpg"],
+  }).save();
 testCategoryId = category._id.toString();
 
   const product1 = await new Product({ name: `Wishlist Product 1 ${timestamp}`, weight: 1 ,category: testCategoryId}).save();

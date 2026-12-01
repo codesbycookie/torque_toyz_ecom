@@ -4,6 +4,7 @@ export interface ICategory extends Document {
   name: string;
   slug: string;
   description?: string;
+  images: string[];
   active: boolean;
   deleted: boolean;
   deletedAt?: Date;
@@ -27,6 +28,14 @@ const CategorySchema = new Schema<ICategory, ICategoryModel>(
     name: { type: String, required: true, trim: true, unique: true },
     slug: { type: String, unique: true, trim: true, lowercase: true },
     description: { type: String, trim: true },
+    images: {
+      type: [{ type: String, trim: true }],
+      required: true,
+      validate: [
+        (val: string[]) => Array.isArray(val) && val.length >= 1,
+        "At least one category image is required",
+      ],
+    },
     active: { type: Boolean, default: true },
     deleted: { type: Boolean, default: false },
     deletedAt: { type: Date },

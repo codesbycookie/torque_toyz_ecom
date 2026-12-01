@@ -356,17 +356,25 @@ export default function ProductsPage() {
           {(showAllCategories ? categoriesList : categoriesList.slice(0, 6)).map((cat) => {
             const catId = cat._id || cat.slug || cat.id;
             const isSelected = selectedCategory === catId;
+            const catImage = cat.images?.[0];
             return (
               <button
                 key={catId}
                 onClick={() => handleCategoryChange(catId)}
                 className={cn(
-                  "w-full text-left px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between transition-colors cursor-pointer",
+                  "w-full text-left px-2.5 py-1.5 rounded-md text-xs flex items-center gap-2 transition-colors cursor-pointer",
                   isSelected
                     ? "bg-primary/10 text-primary font-semibold border border-primary/20"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                 )}
               >
+                {catImage && (
+                  <img
+                    src={catImage}
+                    alt={cat.name}
+                    className="size-5 rounded object-cover border border-border/60 shrink-0"
+                  />
+                )}
                 <span className="line-clamp-1">{cat.name}</span>
               </button>
             );
