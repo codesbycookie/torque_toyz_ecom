@@ -12,7 +12,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuPortal,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Check, Eye, Truck } from "lucide-react";
+import { MoreHorizontal, Check, Eye, Truck, Download } from "lucide-react";
 import { Hint } from "@/core/utils/tooltip.util";
 import {
   ORDER_STATUSES,
@@ -137,6 +137,10 @@ export const useOrderColumns = (orders) => {
                 <DropdownMenuItem onClick={() => orders.openView(order)}>
                   <Eye className="mr-2 size-4" />
                   View Details
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => orders.downloadInvoice(order)}>
+                  <Download className="mr-2 size-4" />
+                  Download Invoice (PDF)
                 </DropdownMenuItem>
 
                 {(order.status === "shipped" || order.status === "delivered" || order.delivery_partner_url) && (

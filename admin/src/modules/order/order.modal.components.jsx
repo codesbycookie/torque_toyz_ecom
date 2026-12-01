@@ -35,6 +35,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Download,
   ExternalLink,
   Mail,
   MapPin,
@@ -365,6 +366,7 @@ export const ViewOrder = ({
   onOpenChangeStatus,
   onOpenRefund,
   onOpenUpdateTrackingUrl,
+  onDownloadInvoice,
   closeModal = () => { },
 }) => {
   if (!order) return null;
@@ -861,6 +863,17 @@ export const ViewOrder = ({
       {/* Footer */}
       <DialogFooter className="mt-2 pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="w-full sm:w-auto flex flex-wrap items-center gap-2">
+          {onDownloadInvoice && (
+            <Button
+              variant="outline"
+              size="default"
+              onClick={() => onDownloadInvoice(order)}
+              className="gap-2 w-full sm:w-auto"
+            >
+              <Download className="size-4" />
+              Download Invoice (PDF)
+            </Button>
+          )}
           {onOpenRefund && isRefundEligible(order) && (
             <Button
               variant="destructive"

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 
 import * as service from "./order.services.ts";
+import { streamOrderInvoicePdf } from "./order.invoice.ts";
 import { CreateOrderPayload } from "@typings/order.types.ts";
 import { createStatusControllers } from "@core/constants/createstatuscontroller.constant.ts";
 import sendResponse from "@core/constants/responsewrapper.constant.ts";
@@ -43,6 +44,13 @@ const controllers = {
     const order = await service.getOrderById(id);
     if (!order) return sendResponse.notFound(res, "order");
     return sendResponse.fetched(res, "order", order);
+  },
+
+  downloadOrderInvoice: async (req: Request<{ id: string }>, res: Response) => {
+    const { id } = req.params;
+    const order = await service.getOrderById(id);
+    if (!order) return sendResponse.notFound(res, "order");
+    return streamOrderInvoicePdf(order, res);
   },
 
   updateOrderStatus: async (
@@ -100,6 +108,7 @@ export const {
   getAllOrders,
   getMyOrders,
   getOrderById,
+  downloadOrderInvoice,
   updateOrderStatus,
   updatePaymentStatus,
   setDeliveryPartnerUrl,

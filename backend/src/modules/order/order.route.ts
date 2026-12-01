@@ -13,6 +13,7 @@ import {
   getAllOrders,
   getMyOrders,
   getOrderById,
+  downloadOrderInvoice,
   updateOrderStatus,
   updatePaymentStatus,
   deleteOrder,
@@ -35,6 +36,7 @@ router.get("/", getAllOrders);
 router.get("/my-orders", getMyOrders);
 router.get("/mine", getMyOrders);
 
+router.get("/:id/invoice", downloadOrderInvoice);
 router.get("/:id", getOrderById);
 
 router.patch(

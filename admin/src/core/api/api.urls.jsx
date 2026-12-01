@@ -112,6 +112,10 @@ const apiurls = {
     getAll: { method: "get", url: () => `${base_url}/orders` },
     getMine: { method: "get", url: () => `${base_url}/orders/my-orders` },
     getOne: { method: "get", url: (id) => `${base_url}/orders/${id}` },
+    downloadInvoice: {
+      method: "download",
+      url: (id) => `${base_url}/orders/${id}/invoice`,
+    },
     delete: { method: "delete", url: (id) => `${base_url}/orders/${id}` },
     updateStatus: {
       method: "patch",

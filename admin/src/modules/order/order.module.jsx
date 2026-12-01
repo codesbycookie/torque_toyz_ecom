@@ -27,6 +27,11 @@ export const useOrderModule = (exported) => {
     getRole: () => "super_admin",
   });
 
+  const downloadInvoice = (order) => {
+    if (!order?._id) return;
+    return crud.downloadInvoice(order._id);
+  };
+
   const openView = (order) => {
     setCurrent(order);
     return openModal(modals.view, {
@@ -35,6 +40,7 @@ export const useOrderModule = (exported) => {
       onOpenChangeStatus: (ord, initialStatus) => openChangeStatus(ord, initialStatus),
       onOpenRefund: (ord) => openRefund(ord),
       onOpenUpdateTrackingUrl: (ord) => openUpdateTrackingUrl(ord),
+      onDownloadInvoice: (ord) => downloadInvoice(ord),
     });
   };
 
@@ -230,6 +236,7 @@ export const useOrderModule = (exported) => {
     setStatus,
     setPaymentStatus,
     setDeliveryPartnerUrl,
+    downloadInvoice,
     crud,
     fetch,
     reset,

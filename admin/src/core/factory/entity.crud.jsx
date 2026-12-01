@@ -28,7 +28,7 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
     retrieve: 'retrieved successfully',
   };
 
-  const DOWNLOAD_KEYS = ['download', 'exportCsv', 'exportXlsx', 'exportPdf', 'exportMarksheetCsv'];
+  const DOWNLOAD_KEYS = ['download', 'downloadInvoice', 'exportCsv', 'exportXlsx', 'exportPdf', 'exportMarksheetCsv'];
   const SET_KEYS = ['getAll'];
   const ADD_KEYS = ['create'];
   const UPDATE_KEYS = ['edit', 'setActiveStatus', 'setDeliverableStatus', 'toggleStatus', 'branchApprove', 'branchAdminApprove', 'superAdminApprove', 'submit'];
