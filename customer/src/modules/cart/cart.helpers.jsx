@@ -148,20 +148,9 @@ export function useCheckoutSession({ cart, locations: locationModule, payments, 
   }, [user, storedAddresses]);
 
   const selectedAddress = useMemo(() => {
-    if (selectedAddressId) {
-      const match = savedAddresses.find((a) => (a.id || a._id) === selectedAddressId);
-      if (match) return match;
-    }
-    if (savedAddresses.length > 0) {
-      return (
-        savedAddresses.find((a) => {
-          const loc = matchAddressLocation(a, locations);
-          return loc && loc.deliverable;
-        }) || savedAddresses[0]
-      );
-    }
-    return null;
-  }, [selectedAddressId, savedAddresses, locations]);
+    if (!selectedAddressId) return null;
+    return savedAddresses.find((a) => (a.id || a._id) === selectedAddressId) || null;
+  }, [selectedAddressId, savedAddresses]);
 
   const selectedLoc = useMemo(() => {
     return matchAddressLocation(selectedAddress, locations);
@@ -239,12 +228,7 @@ export function useCheckoutSession({ cart, locations: locationModule, payments, 
     toast.success("Address removed from your address book");
 
     if ((selectedAddress?.id || selectedAddress?._id) === addrId) {
-      const remaining = savedAddresses.filter((a) => (a.id || a._id) !== addrId);
-      if (remaining.length > 0) {
-        handleSelectAddress(remaining[0]);
-      } else {
-        setSelectedAddressId(null);
-      }
+      setSelectedAddressId(null);
     }
   };
 

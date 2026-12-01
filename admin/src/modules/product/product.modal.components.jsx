@@ -52,7 +52,10 @@ const toProductFormData = (values) => {
 
   Object.entries(values).forEach(([key, value]) => {
     if (key !== "images" && value !== undefined && value !== null) {
-      formData.append(key, String(value));
+      formData.append(
+        key,
+        typeof value === "object" ? JSON.stringify(value) : String(value)
+      );
     }
   });
 

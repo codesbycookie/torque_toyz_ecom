@@ -67,7 +67,12 @@ export const parseProductUpload = (req: Request, res: Response, next: NextFuncti
     }
   }
 
-  if (req.body.price !== undefined && req.body.ui && req.body.ui.actual_price === undefined) {
+  if (
+    req.body.price !== undefined &&
+    req.body.ui &&
+    typeof req.body.ui === 'object' &&
+    req.body.ui.actual_price === undefined
+  ) {
     req.body.ui.actual_price = req.body.price;
   }
 
