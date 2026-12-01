@@ -873,7 +873,7 @@ export default function Profile() {
                                   items[0].product?.images?.[0]
                                 }
                                 alt="Diecast"
-                                className="w-full h-full object-contain"
+                                className="w-full h-full object-cover"
                               />
                             ) : (
                               <Car className="size-6 text-muted-foreground/50" />

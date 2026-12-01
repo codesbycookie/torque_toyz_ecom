@@ -85,13 +85,20 @@ export const createOrder = async (userId: string, data: CreateOrderPayload) => {
   const gstRate = typeof settingGst === "number" ? settingGst : 18;
   const tax = Math.round(subtotal * (gstRate / 100) * 100) / 100;
 
+  const settingPlatformFee = await Setting.get("platform_fee");
+  const platform_fee =
+    typeof settingPlatformFee === "number" && settingPlatformFee > 0
+      ? Math.round(settingPlatformFee * 100) / 100
+      : 0;
+
   const pricing = {
     subtotal,
     tax,
+    platform_fee,
     total_weight,
     shipping_cost,
     is_free_delivery: Boolean(isFreeDelivery),
-    total: Math.round((subtotal + shipping_cost + tax) * 100) / 100,
+    total: Math.round((subtotal + shipping_cost + tax + platform_fee) * 100) / 100,
   };
 
   const order = await Order.createOrder({

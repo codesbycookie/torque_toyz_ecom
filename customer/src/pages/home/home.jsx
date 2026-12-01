@@ -355,13 +355,13 @@ export default function Home() {
                   }
                   className="cursor-pointer group/pick space-y-3"
                 >
-                  <div className="aspect-video rounded-xl bg-muted/40 p-2.5 overflow-hidden flex items-center justify-center border border-border/50">
+                  <div className="aspect-video rounded-xl bg-muted/40 overflow-hidden flex items-center justify-center border border-border/50">
                     <img
                       src={
                         featuredPicks[0].images?.[0] || "/cars/bmw_m4_gt3.jpg"
                       }
                       alt={featuredPicks[0].name}
-                      className="size-full object-contain group-hover/pick:scale-105 transition-transform duration-300"
+                      className="size-full object-cover group-hover/pick:scale-105 transition-transform duration-300"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -412,11 +412,11 @@ export default function Home() {
                     }
                     className="cursor-pointer group/deal p-2 rounded-xl bg-muted/30 hover:bg-muted/50 border border-transparent hover:border-border/60 transition-all duration-200"
                   >
-                    <div className="aspect-square rounded-lg overflow-hidden bg-background p-1.5 mb-1.5 border border-border/40 flex items-center justify-center">
+                    <div className="aspect-square rounded-lg overflow-hidden bg-background mb-1.5 border border-border/40 flex items-center justify-center">
                       <img
                         src={item.images?.[0] || "/cars/shelby_cobra.jpg"}
                         alt={item.name}
-                        className="size-full object-contain group-hover/deal:scale-105 transition-transform duration-300"
+                        className="size-full object-cover group-hover/deal:scale-105 transition-transform duration-300"
                       />
                     </div>
                     <p className="text-[11px] font-semibold text-foreground line-clamp-1 text-center">

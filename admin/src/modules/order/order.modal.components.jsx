@@ -829,6 +829,15 @@ export const ViewOrder = ({
                 </div>
               )}
 
+              {Number(order.pricing?.platform_fee || 0) > 0 && (
+                <div className="flex justify-between items-center text-muted-foreground">
+                  <span>Platform Fee</span>
+                  <span className="font-medium text-foreground">
+                    ₹{Number(order.pricing?.platform_fee || 0).toFixed(2)}
+                  </span>
+                </div>
+              )}
+
               <div className="border-t pt-2.5 mt-2 flex justify-between items-baseline">
                 <span className="text-sm font-bold text-foreground">Total Paid / Payable</span>
                 <span className="text-lg font-bold text-primary">

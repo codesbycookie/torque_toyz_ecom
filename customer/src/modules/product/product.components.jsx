@@ -303,7 +303,7 @@ export function ProductListCard({
                 <img
                   src={firstImage}
                   alt={product.name}
-                  className="size-full object-contain p-2"
+                  className="size-full object-cover"
                   loading="lazy"
                 />
               ) : (
@@ -495,12 +495,12 @@ export function AmazonProductCard({
       className="group relative flex flex-row sm:flex-col justify-between h-auto sm:h-full bg-card hover:bg-card/95 border border-border/70 hover:border-primary/50 rounded-xl overflow-hidden shadow-xs hover:shadow-lg transition-all duration-200 cursor-pointer"
     >
       {/* Media Area (Horizontal thumbnail on mobile, Top square on desktop) */}
-      <div className="relative w-32 xs:w-36 sm:w-full shrink-0 aspect-square overflow-hidden bg-muted/20 dark:bg-muted/10 p-2 sm:p-4 flex items-center justify-center border-r sm:border-r-0 sm:border-b border-border/40">
+      <div className="relative w-32 xs:w-36 sm:w-full shrink-0 aspect-square overflow-hidden bg-muted/20 dark:bg-muted/10 flex items-center justify-center border-r sm:border-r-0 sm:border-b border-border/40">
         {firstImage ? (
           <img
             src={firstImage}
             alt={product.name}
-            className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
+            className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
             loading="lazy"
           />
         ) : (

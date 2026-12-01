@@ -5,10 +5,10 @@ import Setting from '@db/models/setting.model.ts';
 // without hardcoding the grouping on the frontend.
 const SECTIONS: Record<string, string[]> = {
     business: ['support_phone', 'business_address'],
-    orders: ['free_delivery', 'low_stock_threshold', 'allow_cod', 'allow_online_payment', 'min_order_amount', 'gst_percentage'],
+    orders: ['free_delivery', 'low_stock_threshold', 'allow_cod', 'allow_online_payment', 'min_order_amount', 'gst_percentage', 'platform_fee'],
     catalog: ['default_product_images'],
     site: ['new_signups_enabled'],
-    ecom: ['ecom_announcement_banner'],
+    ecom: ['ecom_announcement_banner', 'ecom_hero_banners'],
 };
 
 export const getAllSettings = async () => {

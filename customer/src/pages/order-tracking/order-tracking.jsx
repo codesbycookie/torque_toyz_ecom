@@ -1145,7 +1145,7 @@ export default function OrderTracking() {
                             <img
                               src={img}
                               alt={item.name}
-                              className="size-full object-contain hover:scale-105 transition-transform duration-300"
+                              className="size-full object-cover hover:scale-105 transition-transform duration-300"
                             />
                           </Link>
 
@@ -1374,6 +1374,15 @@ export default function OrderTracking() {
                       <span className="text-muted-foreground">Estimated GST (18%):</span>
                       <span className="font-medium text-foreground">
                         ₹{Number(pricing.tax).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  )}
+
+                  {Number(pricing.platform_fee || 0) > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Platform Fee:</span>
+                      <span className="font-medium text-foreground">
+                        ₹{Number(pricing.platform_fee).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                       </span>
                     </div>
                   )}
@@ -1678,6 +1687,14 @@ export default function OrderTracking() {
                           : "FREE"}
                       </span>
                     </div>
+                    {Number(pricing.platform_fee || 0) > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground print:text-gray-600">Platform Fee:</span>
+                        <span className="font-medium text-foreground print:text-black font-mono">
+                          ₹{Number(pricing.platform_fee).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                    )}
                     <div className="border-t border-border/70 print:border-t-2 print:border-black/30 pt-2 flex justify-between font-black text-base text-primary print:text-black">
                       <span>Total Amount:</span>
                       <span className="font-mono">

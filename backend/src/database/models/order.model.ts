@@ -24,6 +24,7 @@ export interface IShippingAddress {
 export interface IPricing {
   subtotal: number;
   tax: number;
+  platform_fee?: number;
   total_weight: number;
   shipping_cost: number;
   is_free_delivery?: boolean;
@@ -114,6 +115,7 @@ const PricingSchema = new Schema<IPricing>(
   {
     subtotal: { type: Number, required: true, min: 0 },
     tax: { type: Number, required: true, min: 0, default: 0 },
+    platform_fee: { type: Number, required: true, min: 0, default: 0 },
     total_weight: { type: Number, required: true, min: 0 },
     shipping_cost: { type: Number, required: true, min: 0 },
     is_free_delivery: { type: Boolean, default: false },

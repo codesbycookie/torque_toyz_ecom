@@ -398,14 +398,14 @@ export function WishlistGridCard({
 
       {/* Image Area */}
       <div
-        className="relative aspect-square w-full bg-muted/40 overflow-hidden cursor-pointer flex items-center justify-center p-4"
+        className="relative aspect-square w-full bg-muted/40 overflow-hidden cursor-pointer flex items-center justify-center"
         onClick={() => navigate(`/products/${product.slug || product._id}`)}
       >
         {firstImage ? (
           <img
             src={firstImage}
             alt={product.name}
-            className="size-full object-contain transition-transform duration-500 group-hover:scale-108"
+            className="size-full object-cover transition-transform duration-500 group-hover:scale-108"
             loading="lazy"
           />
         ) : (
@@ -522,14 +522,14 @@ export function WishlistListCard({
           />
 
           <div
-            className="size-24 sm:size-28 rounded-xl bg-muted/40 border overflow-hidden cursor-pointer flex items-center justify-center p-2 shrink-0"
+            className="size-24 sm:size-28 rounded-xl bg-muted/40 border overflow-hidden cursor-pointer flex items-center justify-center shrink-0"
             onClick={() => navigate(`/products/${product.slug || product._id}`)}
           >
             {firstImage ? (
               <img
                 src={firstImage}
                 alt={product.name}
-                className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
+                className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                 loading="lazy"
               />
             ) : (
@@ -647,7 +647,7 @@ export function WishlistTableRow({
           onClick={() => navigate(`/products/${product.slug || product._id}`)}
         >
           {firstImage ? (
-            <img src={firstImage} alt={product.name} className="size-full object-contain" />
+            <img src={firstImage} alt={product.name} className="size-full object-cover" />
           ) : (
             <ShoppingBag className="size-4 text-muted-foreground" />
           )}

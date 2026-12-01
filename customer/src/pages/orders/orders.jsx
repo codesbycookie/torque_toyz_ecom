@@ -695,7 +695,7 @@ export default function Orders() {
                               <img
                                 src={img}
                                 alt={item.name || prod.name}
-                                className="size-full object-contain group-hover:scale-105 transition-transform duration-300"
+                                className="size-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
                             </div>
 

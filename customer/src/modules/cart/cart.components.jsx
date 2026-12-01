@@ -122,7 +122,7 @@ export function CartItemCard({
           <img
             src={image}
             alt={name}
-            className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
+            className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
             loading="lazy"
           />
         ) : (
@@ -253,8 +253,8 @@ export function CartOrderSummary({
   itemCount,
   onProceedToCheckout,
 }) {
-  const { subtotal = 0, tax = 0, total_weight = 0, shipping_cost = 0, total = 0, is_free_delivery } = pricing || {};
-  const grandTotal = total > 0 ? total : subtotal + shipping_cost + tax;
+  const { subtotal = 0, tax = 0, platform_fee = 0, total_weight = 0, shipping_cost = 0, total = 0, is_free_delivery } = pricing || {};
+  const grandTotal = total > 0 ? total : subtotal + shipping_cost + tax + platform_fee;
 
   return (
     <div className="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-xs sticky top-24 space-y-0">
@@ -313,6 +313,15 @@ export function CartOrderSummary({
               <span className="text-muted-foreground">Estimated GST (18%):</span>
               <span className="font-medium text-foreground">
                 ₹{Number(tax).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+              </span>
+            </div>
+          )}
+
+          {platform_fee > 0 && (
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Platform Fee:</span>
+              <span className="font-medium text-foreground">
+                ₹{Number(platform_fee).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
               </span>
             </div>
           )}

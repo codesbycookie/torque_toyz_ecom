@@ -59,7 +59,7 @@ export const useCartModule = (exported) => {
   const fetchCart = () => {
     const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
     if (!token) {
-      useCartStore.getState().set({ items: [], pricing: { subtotal: 0, tax: 0, total_weight: 0, shipping_cost: 0, total: 0 } });
+      useCartStore.getState().set({ items: [], pricing: { subtotal: 0, tax: 0, platform_fee: 0, total_weight: 0, shipping_cost: 0, total: 0 } });
       return Promise.resolve(null);
     }
     return crud.get({ __options: { toast: false, error: false, silent: true } });
@@ -176,6 +176,7 @@ export const useCartModule = (exported) => {
       return useCartStore.getState().cart?.pricing || {
         subtotal: 0,
         tax: 0,
+        platform_fee: 0,
         total_weight: 0,
         shipping_cost: 0,
         total: 0,

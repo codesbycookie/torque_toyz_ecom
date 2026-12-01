@@ -140,7 +140,7 @@ export default function ProductDetail() {
                   <img
                     src={images[selectedImage]}
                     alt={product.name}
-                    className="size-full object-contain p-4"
+                    className="size-full object-cover"
                   />
                 ) : (
                   <span className="text-muted-foreground">No image</span>

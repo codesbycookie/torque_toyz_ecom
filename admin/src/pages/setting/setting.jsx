@@ -73,6 +73,7 @@ export default function Setting() {
       free_delivery: false,
       low_stock_threshold: 10,
       gst_percentage: 18,
+      platform_fee: 0,
       ecom_announcement_banner: "",
       ecom_hero_banners: DEFAULT_HERO_BANNERS,
     },
@@ -100,6 +101,7 @@ export default function Setting() {
         free_delivery: Boolean(settings.values.free_delivery),
         low_stock_threshold: Number(settings.values.low_stock_threshold ?? 10),
         gst_percentage: Number(settings.values.gst_percentage ?? 18),
+        platform_fee: Number(settings.values.platform_fee ?? 0),
         ecom_announcement_banner: settings.values.ecom_announcement_banner || "",
         ecom_hero_banners: savedBanners,
       });
@@ -273,6 +275,29 @@ export default function Setting() {
                     <div className="md:col-span-2 space-y-1">
                       <FormControl>
                         <Input type="number" step="0.01" placeholder="18" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </div>
+                  </FormItem>
+                )}
+              />
+
+              <Separator />
+
+              <FormField
+                control={form.control}
+                name="platform_fee"
+                render={({ field }) => (
+                  <FormItem className="grid grid-cols-1 md:grid-cols-3 gap-4 py-6 items-start">
+                    <div className="md:col-span-1">
+                      <FormLabel className="text-base">Platform Fee (₹)</FormLabel>
+                      <FormDescription>
+                        Fixed platform fee applied to every customer order. Set to 0 to disable.
+                      </FormDescription>
+                    </div>
+                    <div className="md:col-span-2 space-y-1">
+                      <FormControl>
+                        <Input type="number" step="0.01" min="0" placeholder="0" {...field} />
                       </FormControl>
                       <FormMessage />
                     </div>

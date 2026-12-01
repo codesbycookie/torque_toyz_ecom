@@ -231,7 +231,7 @@ export default function Checkout() {
                             <img
                               src={item.image}
                               alt={item.name}
-                              className="size-full object-contain"
+                              className="size-full object-cover"
                               onError={(e) => {
                                 e.target.src = "https://placehold.co/100x100?text=Model";
                               }}
@@ -275,6 +275,15 @@ export default function Checkout() {
                       {tax > 0 ? `₹${Number(tax).toLocaleString("en-IN", { maximumFractionDigits: 2 })}` : "Included"}
                     </span>
                   </div>
+
+                  {Number(pricing?.platform_fee || 0) > 0 && (
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>Platform Fee</span>
+                      <span className="font-medium text-foreground">
+                        ₹{Number(pricing.platform_fee).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  )}
 
                   <div className="flex justify-between text-muted-foreground items-center">
                     <span className="flex items-center gap-1.5">

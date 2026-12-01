@@ -47,13 +47,21 @@ export const recalculateCartPricing = async (cart: any) => {
   const gstRate = typeof settingGst === "number" ? settingGst : 18;
   const tax = Math.round(subtotal * (gstRate / 100) * 100) / 100;
 
+  const settingPlatformFee = await Setting.get("platform_fee");
+  const hasItems = Boolean(cart.items && cart.items.length > 0);
+  const platform_fee =
+    hasItems && typeof settingPlatformFee === "number" && settingPlatformFee > 0
+      ? Math.round(settingPlatformFee * 100) / 100
+      : 0;
+
   cart.pricing = {
     subtotal,
     tax,
+    platform_fee,
     total_weight,
     shipping_cost,
     is_free_delivery: Boolean(isFreeDelivery),
-    total: Math.round((subtotal + shipping_cost + tax) * 100) / 100,
+    total: Math.round((subtotal + shipping_cost + tax + platform_fee) * 100) / 100,
   };
 
   await cart.save();
@@ -281,12 +289,12 @@ export const checkoutCart = async (
     } else {
       cartRaw.pricing.shipping_cost = slab.rate;
       cartRaw.pricing.is_free_delivery = false;
-      cartRaw.pricing.total = Math.round((cartRaw.pricing.subtotal + (cartRaw.pricing.tax || 0) + slab.rate) * 100) / 100;
+      cartRaw.pricing.total = Math.round((cartRaw.pricing.subtotal + (cartRaw.pricing.tax || 0) + (cartRaw.pricing.platform_fee || 0) + slab.rate) * 100) / 100;
     }
   } else if (isFreeDelivery) {
     cartRaw.pricing.shipping_cost = 0;
     cartRaw.pricing.is_free_delivery = true;
-    cartRaw.pricing.total = Math.round((cartRaw.pricing.subtotal + (cartRaw.pricing.tax || 0)) * 100) / 100;
+    cartRaw.pricing.total = Math.round((cartRaw.pricing.subtotal + (cartRaw.pricing.tax || 0) + (cartRaw.pricing.platform_fee || 0)) * 100) / 100;
   }
 
   // Deduct stock for each product in cart
