@@ -10,6 +10,7 @@ import {
 import { MoreHorizontal } from "lucide-react";
 import { Hint } from "@/core/utils/tooltip.util";
 import { safeId } from "@/core/utils/normalize-id";
+import CopyButton from "@/components/ui/copy-button";
 
 export const useProductColumns = (products, options = {}) => {
   const lowStockThreshold = options?.lowStockThreshold ?? 10;
@@ -93,6 +94,27 @@ export const useProductColumns = (products, options = {}) => {
       cell: ({ row }) => {
         const name = safeId(row.original.category?.name || row.original.category?._id);
         return <span>{name || "-"}</span>;
+      },
+    },
+    {
+      id: "storefrontRoute",
+      header: () => Hint("Route", "Copyable storefront route for hero banners"),
+      cell: ({ row }) => {
+        const product = row.original;
+        const route = `/products/${product.slug || product._id}`;
+        return (
+          <div className="flex items-center gap-1.5 font-mono text-xs max-w-[200px]">
+            <span className="truncate text-muted-foreground" title={route}>
+              {route}
+            </span>
+            <CopyButton
+              text={route}
+              label="Product Route"
+              className="size-6 shrink-0"
+              iconClassName="size-3"
+            />
+          </div>
+        );
       },
     },
     {

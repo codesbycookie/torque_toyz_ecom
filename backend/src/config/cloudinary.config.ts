@@ -20,6 +20,8 @@ const storage = ENV.NODE_ENV === 'test'
 
         if (req.baseUrl.includes('/users')) {
           folder = 'torque_toyz/users';
+        } else if (req.baseUrl.includes('/settings')) {
+          folder = 'torque_toyz/banners';
         } else if (req.baseUrl.includes('/categories')) {
           const cleanName = req.body.name
             ? req.body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')

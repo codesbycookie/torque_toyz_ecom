@@ -1,12 +1,22 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
+import { useAuth } from '@/core/contexts/auth.context';
 
 import unserviceableImg from '/logo.png';
 
 export default function PublicNotFound() {
+  const { role, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleBackToLogin = async () => {
+    if (role) {
+      await logout();
+    }
+    navigate('/', { replace: true });
+  };
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted px-4">
       <Card className="w-full max-w-5xl text-center shadow-lg">
@@ -50,9 +60,21 @@ export default function PublicNotFound() {
           </p>
 
           {}
-          <Link to={'/'} className="w-full max-w-md space-y-10 mx-auto block">
-            <Button className="w-full mt-6 text-white">Back to Login</Button>
-          </Link>
+          {role === 'admin' ? (
+            <Link to="/admin/" className="w-full max-w-md space-y-10 mx-auto block">
+              <Button className="w-full mt-6 text-white">Go to Admin Dashboard</Button>
+            </Link>
+          ) : (
+            <div className="w-full max-w-md mx-auto">
+              <Button
+                type="button"
+                onClick={handleBackToLogin}
+                className="w-full mt-6 text-white"
+              >
+                Back to Login
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

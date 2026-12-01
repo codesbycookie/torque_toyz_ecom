@@ -5,10 +5,10 @@ import Setting from '@db/models/setting.model.ts';
 import { getRecommendations } from '@modules/recommendation/recommendation.services.ts';
 
 export const getHomePageData = async (userId?: string) => {
-  const [categories, products, wishlist, rawBanner, rawRecommendations] =
+  const [categories, products, wishlist, rawBanner, rawHeroBanners, rawRecommendations] =
     await Promise.all([
       Category.find({ deleted: false, active: true })
-        .select('name slug description')
+        .select('name slug description images')
         .sort({ createdAt: -1 })
         .lean(),
       Product.find({ deleted: false, active: true })
@@ -22,6 +22,7 @@ export const getHomePageData = async (userId?: string) => {
         .lean(),
       userId ? Wishlist.findOne({ user: userId }).select('products').lean() : null,
       Setting.get('ecom_announcement_banner'),
+      Setting.get('ecom_hero_banners'),
       getRecommendations({ userId, limit: 12 }),
     ]);
 
@@ -60,8 +61,14 @@ export const getHomePageData = async (userId?: string) => {
           .trim()
       : 'Special Offer: Free Shipping on prepaid orders above ₹999!';
 
+  const heroBanners =
+    Array.isArray(rawHeroBanners) && rawHeroBanners.length > 0
+      ? rawHeroBanners
+      : null;
+
   return {
     announcementBanner,
+    heroBanners,
     categories,
     products: mappedProducts,
     featuredPicks,

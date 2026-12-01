@@ -179,6 +179,7 @@ const apiurls = {
     get: { method: "get", url: () => `${base_url}/settings` },
     getRaw: { method: "get", url: () => `${base_url}/settings/raw` },
     downloadDump: { method: "download", url: () => `${base_url}/settings/dump` },
+    uploadBanner: { method: "post", url: () => `${base_url}/settings/upload-banner` },
     update: { method: "put", url: (key) => `${base_url}/settings/${key}` },
     bulkUpdate: { method: "put", url: () => `${base_url}/settings/bulk` },
   },

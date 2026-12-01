@@ -124,13 +124,19 @@ export default function Home() {
         : homeData?.wishlistIds || [])
     : [];
 
+  const heroSlides =
+    Array.isArray(homeData?.heroBanners) && homeData.heroBanners.length > 0
+      ? homeData.heroBanners
+      : HERO_SLIDES;
+
   // Auto-advance hero carousel
   useEffect(() => {
+    if (heroSlides.length <= 1) return;
     const timer = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+      setActiveSlide((prev) => (prev + 1) % heroSlides.length);
     }, 6000);
     return () => clearInterval(timer);
-  }, []);
+  }, [heroSlides.length]);
 
   const handleAddToCart = async (product) => {
     if (!user) {
@@ -154,7 +160,8 @@ export default function Home() {
 
 
 
-  const currentSlide = HERO_SLIDES[activeSlide];
+  const safeSlideIndex = activeSlide % heroSlides.length;
+  const currentSlide = heroSlides[safeSlideIndex] || HERO_SLIDES[0];
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -225,7 +232,7 @@ export default function Home() {
           <button
             onClick={() =>
               setActiveSlide(
-                (prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length,
+                (prev) => (prev - 1 + heroSlides.length) % heroSlides.length,
               )
             }
             className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 size-10 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-md text-white items-center justify-center transition-transform hover:scale-110 border border-white/10 cursor-pointer"
@@ -236,7 +243,7 @@ export default function Home() {
 
           <button
             onClick={() =>
-              setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length)
+              setActiveSlide((prev) => (prev + 1) % heroSlides.length)
             }
             className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 size-10 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-md text-white items-center justify-center transition-transform hover:scale-110 border border-white/10 cursor-pointer"
             aria-label="Next Slide"
@@ -246,13 +253,13 @@ export default function Home() {
 
           {/* Slide dots */}
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
-            {HERO_SLIDES.map((_, idx) => (
+            {heroSlides.map((_, idx) => (
               <button
                 key={idx}
                 onClick={() => setActiveSlide(idx)}
                 className={cn(
                   "h-1.5 rounded-full transition-all duration-300",
-                  activeSlide === idx
+                  safeSlideIndex === idx
                     ? "w-8 bg-primary"
                     : "w-2 bg-white/40 hover:bg-white/70",
                 )}

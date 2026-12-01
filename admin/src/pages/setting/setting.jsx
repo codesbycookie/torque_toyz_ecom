@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Download } from "lucide-react";
+import { Download, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 import {
   Form,
   FormControl,
@@ -11,23 +11,61 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { useForm } from "react-hook-form";
+import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useApi } from "@/core/contexts/api.context";
 import { useAuth } from "@/core/contexts/auth.context";
 import { useAsync } from "@/core/hooks/useAsync";
 import { useClearError } from "@/core/hooks/useClearError";
 import { settingSchema } from "@/modules/setting/setting.schema";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 
+const DEFAULT_HERO_BANNERS = [
+  {
+    id: 1,
+    title: "Precision Engineering. Collector's Soul.",
+    subtitle:
+      "Premium 1:18 & 1:24 diecast hypercars, classic roadsters & authentic racing liveries.",
+    tag: "New Arrivals 2026",
+    badge: "Official Collector Drop",
+    ctaText: "Explore Collection",
+    ctaLink: "/products?sort=latest",
+    image: "/cars/gt3_rs.jpg",
+  },
+  {
+    id: 2,
+    title: "Formula 1 & Endurance Legends",
+    subtitle:
+      "Championship winning beasts with aerodynamic detail, display cases & verified specs.",
+    tag: "Motorsport Tier",
+    badge: "Hot Picks",
+    ctaText: "Shop Race Cars",
+    ctaLink: "/products?search=F1",
+    image: "/cars/redbull_f1.jpg",
+  },
+  {
+    id: 3,
+    title: "High-Speed RC Drifters & 4WD Crawlers",
+    subtitle:
+      "Proportional steering, replaceable slicks & brushless motors engineered for pure track dominance.",
+    tag: "RC Performance",
+    badge: "Limited Stock",
+    ctaText: "View RC Fleet",
+    ctaLink: "/products?sort=price-high",
+    image: "/cars/rx7_lbwk.jpg",
+  },
+];
+
 export default function Setting() {
   const { settings, users } = useApi();
-  const { downloadDump } = settings;
+  const { downloadDump, uploadBannerImage } = settings;
   const { theme, setTheme } = useTheme();
   const { user, setUser } = useAuth();
+  const [uploadingIndex, setUploadingIndex] = useState(null);
 
   const form = useForm({
     resolver: zodResolver(settingSchema),
@@ -36,7 +74,13 @@ export default function Setting() {
       low_stock_threshold: 10,
       gst_percentage: 18,
       ecom_announcement_banner: "",
+      ecom_hero_banners: DEFAULT_HERO_BANNERS,
     },
+  });
+
+  const { fields: bannerFields, append: appendBanner, remove: removeBanner } = useFieldArray({
+    control: form.control,
+    name: "ecom_hero_banners",
   });
 
   // Settings fetch once on mount
@@ -47,11 +91,17 @@ export default function Setting() {
   // Populate form with real data from backend, converting nulls safely
   useEffect(() => {
     if (settings.values) {
+      const savedBanners = Array.isArray(settings.values.ecom_hero_banners) &&
+        settings.values.ecom_hero_banners.length > 0
+        ? settings.values.ecom_hero_banners
+        : DEFAULT_HERO_BANNERS;
+
       form.reset({
         free_delivery: Boolean(settings.values.free_delivery),
         low_stock_threshold: Number(settings.values.low_stock_threshold ?? 10),
         gst_percentage: Number(settings.values.gst_percentage ?? 18),
         ecom_announcement_banner: settings.values.ecom_announcement_banner || "",
+        ecom_hero_banners: savedBanners,
       });
     }
   }, [settings.values]);
@@ -71,7 +121,30 @@ export default function Setting() {
   const onInvalid = (errors) => {
     console.error("[settings] Validation errors:", errors);
     const firstMsg = Object.values(errors)[0]?.message;
-    if (firstMsg) toast.error(firstMsg);
+    if (firstMsg) {
+      toast.error(firstMsg);
+    } else if (errors.ecom_hero_banners) {
+      toast.error("Please complete all required fields for every hero banner slide");
+    }
+  };
+
+  const handleBannerFileChange = async (index, event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    try {
+      setUploadingIndex(index);
+      const url = await uploadBannerImage(file);
+      form.setValue(`ecom_hero_banners.${index}.image`, url, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    } catch {
+      // Error toast is already handled by uploadBannerImage
+    } finally {
+      setUploadingIndex(null);
+    }
   };
 
   const handleThemeChange = async (newTheme) => {
@@ -235,6 +308,218 @@ export default function Setting() {
                   </FormItem>
                 )}
               />
+
+              <Separator />
+
+              {/* Hero Banners Control */}
+              <div className="py-6 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-medium">Home Hero Banners</h3>
+                    <p className="text-[0.8rem] text-muted-foreground">
+                      Manage the carousel slides, photos, headings, and CTA buttons on the storefront home page.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      appendBanner({
+                        id: Date.now(),
+                        title: "",
+                        subtitle: "",
+                        tag: "",
+                        badge: "",
+                        ctaText: "Explore Collection",
+                        ctaLink: "/products",
+                        image: "",
+                      })
+                    }
+                  >
+                    <Plus className="mr-1.5 h-4 w-4" />
+                    Add Slide
+                  </Button>
+                </div>
+
+                <div className="space-y-4">
+                  {bannerFields.map((fieldItem, index) => {
+                    const imageUrl = form.watch(`ecom_hero_banners.${index}.image`);
+                    const isUploading = uploadingIndex === index;
+
+                    return (
+                      <div
+                        key={fieldItem.id}
+                        className="rounded-xl border bg-card p-4 space-y-4"
+                      >
+                        <div className="flex items-center justify-between border-b pb-2.5">
+                          <span className="text-sm font-semibold">
+                            Slide #{index + 1}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={bannerFields.length <= 1}
+                            onClick={() => removeBanner(index)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10 h-8 px-2"
+                          >
+                            <Trash2 className="h-4 w-4 mr-1" />
+                            Remove
+                          </Button>
+                        </div>
+
+                        {/* Image Upload & Preview */}
+                        <FormField
+                          control={form.control}
+                          name={`ecom_hero_banners.${index}.image`}
+                          render={() => (
+                            <FormItem className="space-y-2">
+                              <FormLabel className="text-xs font-medium">Banner Image</FormLabel>
+                              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                                <div className="relative w-full sm:w-56 aspect-video rounded-lg border overflow-hidden bg-muted flex items-center justify-center shrink-0">
+                                  {imageUrl ? (
+                                    <img
+                                      src={imageUrl}
+                                      alt={`Slide ${index + 1}`}
+                                      className="size-full object-cover"
+                                    />
+                                  ) : (
+                                    <span className="text-xs text-muted-foreground">
+                                      No image selected
+                                    </span>
+                                  )}
+                                  {isUploading && (
+                                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                      <Loader2 className="h-5 w-5 animate-spin text-white" />
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="space-y-2">
+                                  <label
+                                    htmlFor={`hero-banner-upload-${index}`}
+                                    className="inline-flex items-center gap-2 px-3 py-2 rounded-md border bg-background hover:bg-muted text-xs font-medium cursor-pointer transition-colors"
+                                  >
+                                    <ImagePlus className="h-4 w-4" />
+                                    <span>{imageUrl ? "Change Photo" : "Upload Photo"}</span>
+                                  </label>
+                                  <input
+                                    id={`hero-banner-upload-${index}`}
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    disabled={isUploading}
+                                    onChange={(e) => handleBannerFileChange(index, e)}
+                                  />
+                                  <p className="text-[11px] text-muted-foreground">
+                                    Recommended: wide landscape image (JPG, PNG, WEBP).
+                                  </p>
+                                </div>
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        {/* Title & Subtitle */}
+                        <div className="grid grid-cols-1 gap-3">
+                          <FormField
+                            control={form.control}
+                            name={`ecom_hero_banners.${index}.title`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs font-medium">Title</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="Enter slide headline" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name={`ecom_hero_banners.${index}.subtitle`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs font-medium">Subtitle</FormLabel>
+                                <FormControl>
+                                  <Textarea
+                                    rows={2}
+                                    placeholder="Enter slide description"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        {/* Badge, Tag & CTA */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <FormField
+                            control={form.control}
+                            name={`ecom_hero_banners.${index}.badge`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs font-medium">Badge</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="e.g. Official Collector Drop" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name={`ecom_hero_banners.${index}.tag`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs font-medium">Tag</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="e.g. New Arrivals 2026" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name={`ecom_hero_banners.${index}.ctaText`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs font-medium">CTA Button Text</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="e.g. Explore Collection" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name={`ecom_hero_banners.${index}.ctaLink`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs font-medium">CTA Button Link</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="e.g. /products?sort=latest" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
 
               <Separator />
 

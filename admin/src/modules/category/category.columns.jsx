@@ -58,6 +58,27 @@ export const useCategoryColumns = (categories) => {
       },
     },
     {
+      id: "storefrontRoute",
+      header: () => Hint("Route", "Copyable storefront route for hero banners"),
+      cell: ({ row }) => {
+        const category = row.original;
+        const route = `/products?category=${category._id}`;
+        return (
+          <div className="flex items-center gap-1.5 font-mono text-xs max-w-[220px]">
+            <span className="truncate text-muted-foreground" title={route}>
+              {route}
+            </span>
+            <CopyButton
+              text={route}
+              label="Category Route"
+              className="size-6 shrink-0"
+              iconClassName="size-3"
+            />
+          </div>
+        );
+      },
+    },
+    {
       accessorKey: "active",
       header: () => Hint("Status", "Whether the category is active"),
       cell: ({ row }) => (

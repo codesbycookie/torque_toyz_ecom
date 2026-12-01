@@ -8,8 +8,8 @@ export default function PublicRoute({ children }) {
 
   if (loading) return null;
 
-  if (role) {
-    return <Navigate to={`/${role}/`} replace />;
+  if (role === 'admin') {
+    return <Navigate to="/admin/" replace />;
   }
 
   return children ?? <Login />;

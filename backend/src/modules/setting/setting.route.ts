@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { upload } from '@config/cloudinary.config.ts';
 import { authMiddleware } from '@core/middlewares/auth.middleware.js';
 // import { accessControl } from '@core/middlewares/access.middleware.js'; // admin-only, strictly
 import { zodValidate } from '@core/middlewares/zod.validator.js';
@@ -10,6 +11,7 @@ import {
     updateSetting,
     bulkUpdateSettings,
     downloadDatabaseDump,
+    uploadBanner,
 } from './setting.controller.ts';
 
 const router = Router();
@@ -22,6 +24,8 @@ router.use(authMiddleware);
 router.get('/', getSettingsGrouped); // powers the Settings page UI directly
 router.get('/raw', getAllSettings); // flat list, for debugging/admin tools
 router.get('/dump', downloadDatabaseDump); // route to stream a complete database dump
+
+router.post('/upload-banner', upload.single('image'), uploadBanner);
 
 router.put(
     '/bulk',

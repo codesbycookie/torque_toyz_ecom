@@ -129,6 +129,23 @@ export const useSettingModule = (exported) => {
     }
   };
 
+  const uploadBannerImage = async (file) => {
+    const formData = new FormData();
+    formData.append("image", file);
+    try {
+      const res = await crud.uploadBanner(formData, { __options: { toast: false } });
+      const url = res?.data?.url || res?.url;
+      if (!url) {
+        throw new Error("No image URL returned from server");
+      }
+      toast.success("Banner image uploaded");
+      return url;
+    } catch (err) {
+      handleApiError(err, "Failed to upload banner image");
+      throw err;
+    }
+  };
+
   return {
     crud,
     get values() {
@@ -143,5 +160,6 @@ export const useSettingModule = (exported) => {
     updateKey,
     save,
     downloadDump,
+    uploadBannerImage,
   };
 };

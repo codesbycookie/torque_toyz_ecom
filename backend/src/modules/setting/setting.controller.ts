@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import * as service from './setting.services.ts';
 import sendResponse from '@core/constants/responsewrapper.constant.ts';
 import { wrapControllers } from '@core/constants/wrapcontroller.constant.ts';
+import { ApiError } from '@core/errors/api.error.ts';
 
 const controllers = {
     getAllSettings: async (req: Request, res: Response) => {
@@ -40,7 +41,16 @@ const controllers = {
         const updated = await service.bulkUpdateSettings(settings);
         return sendResponse.updated(res, 'settings', updated);
     },
+
+    uploadBanner: async (req: Request, res: Response) => {
+        const reqAny = req as any;
+        const url = reqAny.file?.path;
+        if (!url) {
+            throw new ApiError(400, 'Banner image file is required', 'MISSING_BANNER_IMAGE');
+        }
+        return sendResponse.success(res, 'Banner image uploaded successfully', { url });
+    },
 };
 
-export const { getAllSettings, getSettingsGrouped, updateSetting, bulkUpdateSettings, downloadDatabaseDump } =
+export const { getAllSettings, getSettingsGrouped, updateSetting, bulkUpdateSettings, downloadDatabaseDump, uploadBanner } =
     wrapControllers(controllers);
