@@ -86,6 +86,19 @@ export default function Home() {
     load(home);
   }, [user?._id]);
 
+  // Smooth scroll to categories section when navigated from navbar
+  useEffect(() => {
+    if (location.hash === "#categories" || location.state?.scrollTo === "categories") {
+      const timer = setTimeout(() => {
+        document.getElementById("categories")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [location.hash, location.state, loading]);
+
   // Clean data slices strictly populated from single home endpoint
   const productsList = homeData?.products || [];
   const categoriesList = homeData?.categories || [];
@@ -520,7 +533,10 @@ export default function Home() {
       </section>
       {/* ─── 5. FULL CATEGORY EXPLORATION TILES ─────────────────────── */}
       {(loading || categoriesList.length > 0) && (
-        <section className="bg-muted/20 border-y border-border/80 py-12 sm:py-14">
+        <section
+          id="categories"
+          className="bg-muted/20 border-y border-border/80 py-12 sm:py-14 scroll-mt-24"
+        >
           <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between mb-8 border-b border-border/80 pb-3">
               <div className="flex items-center gap-2.5">

@@ -54,7 +54,6 @@ import { useAuth } from "@/core/contexts/auth.context";
 import { useApi } from "@/core/contexts/api.context";
 import { useEcom } from "@/core/contexts/ecom.context";
 import { cn } from "@/lib/utils";
-import { ThemeToggle, ThemeSegmented } from "@/components/global/theme-toggle";
 
 // Curated trending queries for command autocomplete
 const POPULAR_SEARCHES = [
@@ -327,6 +326,18 @@ export default function Navbar() {
     setIsCommandOpen(false);
     setIsMobileCommandOpen(false);
     navigate(path);
+  };
+
+  const handleScrollToCategories = () => {
+    setMobileMenuOpen(false);
+    if (location.pathname === "/") {
+      document.getElementById("categories")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    } else {
+      navigate("/", { state: { scrollTo: "categories" } });
+    }
   };
 
   // Filter products for live suggestions
@@ -665,16 +676,28 @@ export default function Navbar() {
             <span>Home</span>
           </Link>
 
-          {/* Orders */}
+          {/* Categories (scrolls to categories section on Home) */}
+          <button
+            type="button"
+            onClick={handleScrollToCategories}
+            className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors group cursor-pointer"
+          >
+            <Layers className="size-4 text-muted-foreground group-hover:text-primary transition-colors" />
+            <span>Categories</span>
+          </button>
+
+          {/* Products */}
           <Link
-            to="/orders"
+            to="/products"
             className={cn(
-              "hidden xl:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors group",
-              location.pathname.startsWith("/orders") && "text-foreground bg-muted/60"
+              "hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors group",
+              location.pathname.startsWith("/products")
+                ? "text-primary bg-primary/10 font-bold"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
             )}
           >
-            <Package className="size-4 text-muted-foreground group-hover:text-primary transition-colors" />
-            <span>Orders</span>
+            <ShoppingBag className="size-4 text-muted-foreground group-hover:text-primary transition-colors" />
+            <span>Products</span>
           </Link>
 
           {/* User Account / Sign In */}
@@ -785,28 +808,6 @@ export default function Navbar() {
               <span className="lg:hidden text-xs font-semibold">Sign In</span>
             </Link>
           )}
-
-          {/* Wishlist Button with Badge (Desktop & Tablet) */}
-          <Link to="/wishlist" aria-label="Wishlist" className="hidden sm:inline-flex">
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "rounded-xl size-9 sm:size-10 relative text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all group cursor-pointer",
-                location.pathname === "/wishlist" && "text-primary bg-primary/10"
-              )}
-            >
-              <Heart className="size-4.5 transition-transform group-hover:scale-110 group-hover:text-primary" />
-              {wishlistItemCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground shadow-xs animate-in zoom-in-50">
-                  {wishlistItemCount > 99 ? "99+" : wishlistItemCount}
-                </span>
-              )}
-            </Button>
-          </Link>
-
-          {/* Dark / Light Mode Toggle */}
-          <ThemeToggle className="hidden sm:inline-flex" />
 
           {/* Cart Button */}
           <Link
@@ -1114,6 +1115,18 @@ export default function Navbar() {
               <ChevronRight className="size-4 opacity-50" />
             </Link>
 
+            <button
+              type="button"
+              onClick={handleScrollToCategories}
+              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <Layers className="size-4.5 text-primary" />
+                <span>Categories</span>
+              </div>
+              <ChevronRight className="size-4 opacity-50" />
+            </button>
+
             <Link
               to="/products"
               onClick={() => setMobileMenuOpen(false)}
@@ -1121,7 +1134,7 @@ export default function Navbar() {
             >
               <div className="flex items-center gap-3">
                 <ShoppingBag className="size-4.5 text-primary" />
-                <span>All Products Catalog</span>
+                <span>Products</span>
               </div>
               <ChevronRight className="size-4 opacity-50" />
             </Link>
@@ -1134,30 +1147,6 @@ export default function Navbar() {
               <div className="flex items-center gap-3">
                 <ShoppingCart className="size-4.5 text-primary" />
                 <span>Shopping Cart ({cartItemCount})</span>
-              </div>
-              <ChevronRight className="size-4 opacity-50" />
-            </Link>
-
-            <Link
-              to="/wishlist"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <div className="flex items-center gap-3">
-                <Heart className="size-4.5 text-primary" />
-                <span>Wishlist ({wishlistItemCount})</span>
-              </div>
-              <ChevronRight className="size-4 opacity-50" />
-            </Link>
-
-            <Link
-              to="/orders"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <div className="flex items-center gap-3">
-                <Package className="size-4.5 text-primary" />
-                <span>Track Orders</span>
               </div>
               <ChevronRight className="size-4 opacity-50" />
             </Link>
@@ -1175,14 +1164,6 @@ export default function Navbar() {
                 <ChevronRight className="size-4 opacity-50" />
               </Link>
             )}
-          </div>
-
-          {/* Mobile Theme Preference */}
-          <div className="pt-3 pb-1 border-t border-border space-y-2 px-1">
-            <span className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground px-1">
-              Appearance
-            </span>
-            <ThemeSegmented fullWidth />
           </div>
 
           {/* Mobile User Profile Footer */}
