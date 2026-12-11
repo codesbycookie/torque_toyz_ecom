@@ -199,7 +199,24 @@ export function useCheckoutSession({ cart, locations: locationModule, payments, 
 
     if (user?._id && users?.saveUserAddress) {
       const updatedUser = await users.saveUserAddress(user, cleanedAddr);
-      if (updatedUser) setUser(updatedUser);
+      if (updatedUser) {
+        setUser(updatedUser);
+        const savedList = Array.isArray(updatedUser.addresses) ? updatedUser.addresses : [];
+        const targetId = String(cleanedAddr._id || cleanedAddr.id || "");
+        const matched =
+          (!targetId.startsWith("addr_") &&
+            savedList.find((a) => String(a._id || a.id) === targetId)) ||
+          savedList[savedList.length - 1];
+        if (matched) {
+          handleSelectAddress({
+            ...matched,
+            id: String(matched._id || matched.id),
+            _id: String(matched._id || matched.id),
+          });
+        }
+        toast.success("Shipping address saved!");
+        return;
+      }
     }
 
     const exists = storedAddresses.some((a) => (a.id || a._id) === (cleanedAddr.id || cleanedAddr._id));
