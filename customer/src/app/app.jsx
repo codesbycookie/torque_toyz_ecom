@@ -35,7 +35,7 @@ export default function App() {
   }, []);
   return (
     <Router>
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+      <ThemeProvider attribute="class" defaultTheme="light">
         <AuthProvider>
           <UIProvider>
             <ApiProvider>
