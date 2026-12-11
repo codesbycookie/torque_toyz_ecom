@@ -98,11 +98,6 @@ export function CartQuantityControl({
     try {
       setIsUpdating(true);
       await cart.addToCart(product, 1);
-      if (onAddToCart) {
-        try {
-          await onAddToCart(product);
-        } catch {}
-      }
     } finally {
       setIsUpdating(false);
     }
