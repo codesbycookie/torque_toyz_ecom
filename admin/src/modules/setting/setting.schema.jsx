@@ -17,5 +17,6 @@ export const settingSchema = z.object({
   gst_percentage: z.coerce.number().min(0, { message: "Cannot be negative" }).max(100, { message: "Cannot exceed 100%" }).default(18),
   platform_fee: z.coerce.number().min(0, { message: "Cannot be negative" }).default(0),
   ecom_announcement_banner: z.preprocess((val) => (typeof val === "string" ? val : ""), z.string()),
+  whatsapp_number: z.preprocess((val) => (typeof val === "string" ? val : ""), z.string()),
   ecom_hero_banners: z.array(heroBannerSlideSchema).min(1, { message: "At least one hero banner slide is required" }).default([]),
 });

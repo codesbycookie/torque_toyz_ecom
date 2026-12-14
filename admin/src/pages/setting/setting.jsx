@@ -75,6 +75,7 @@ export default function Setting() {
       gst_percentage: 18,
       platform_fee: 0,
       ecom_announcement_banner: "",
+      whatsapp_number: "",
       ecom_hero_banners: DEFAULT_HERO_BANNERS,
     },
   });
@@ -103,6 +104,7 @@ export default function Setting() {
         gst_percentage: Number(settings.values.gst_percentage ?? 18),
         platform_fee: Number(settings.values.platform_fee ?? 0),
         ecom_announcement_banner: settings.values.ecom_announcement_banner || "",
+        whatsapp_number: settings.values.whatsapp_number || "",
         ecom_hero_banners: savedBanners,
       });
     }
@@ -327,6 +329,29 @@ export default function Setting() {
                     <div className="md:col-span-2 space-y-1">
                       <FormControl>
                         <Input placeholder="⚡ SPECIAL OFFER: Get 10% off + Free Shipping..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </div>
+                  </FormItem>
+                )}
+              />
+
+              <Separator />
+
+              <FormField
+                control={form.control}
+                name="whatsapp_number"
+                render={({ field }) => (
+                  <FormItem className="grid grid-cols-1 md:grid-cols-3 gap-4 py-6 items-start">
+                    <div className="md:col-span-1">
+                      <FormLabel className="text-base">WhatsApp Number</FormLabel>
+                      <FormDescription>
+                        Phone number (with country code, e.g. 919876543210) for &quot;Ask through WhatsApp&quot; products.
+                      </FormDescription>
+                    </div>
+                    <div className="md:col-span-2 space-y-1">
+                      <FormControl>
+                        <Input placeholder="919876543210" {...field} />
                       </FormControl>
                       <FormMessage />
                     </div>

@@ -77,14 +77,22 @@ export default function Wishlist() {
   }, [list]);
 
   // Compute In-Stock count and Total Saved Value
-  const { inStockCount, totalValue } = useMemo(() => {
+  const { inStockCount, cartableInStockCount, totalValue } = useMemo(() => {
     let inStock = 0;
+    let cartableInStock = 0;
     let total = 0;
     list.forEach((item) => {
-      if (item.stock > 0) inStock += 1;
+      if (item.stock > 0) {
+        inStock += 1;
+        if (!item.is_whatsapp) cartableInStock += 1;
+      }
       total += Number(item.price || 0);
     });
-    return { inStockCount: inStock, totalValue: total };
+    return {
+      inStockCount: inStock,
+      cartableInStockCount: cartableInStock,
+      totalValue: total,
+    };
   }, [list]);
 
   // Filter & Sort Products
@@ -175,7 +183,7 @@ export default function Wishlist() {
 
   // Single Actions
   const handleAddToCart = async (product) => {
-    if (product.stock <= 0) return;
+    if (product.stock <= 0 || product.is_whatsapp) return;
     setAddingProductIds((prev) => [...prev, product._id]);
     await cart.addToCart(product);
     setSelectedIds((prev) => prev.filter((id) => id !== product._id));
@@ -189,16 +197,29 @@ export default function Wishlist() {
 
   // Batch Operations
   const handleMoveSelectedToCart = async () => {
-    const inStockSelected = selectedProducts.filter((p) => p.stock > 0);
-    if (inStockSelected.length === 0) {
-      toast.error('None of the selected items are currently in stock');
+    const cartableSelected = selectedProducts.filter(
+      (p) => p.stock > 0 && !p.is_whatsapp
+    );
+    const whatsappSkipped = selectedProducts.filter((p) => p.is_whatsapp).length;
+
+    if (cartableSelected.length === 0) {
+      toast.error(
+        whatsappSkipped > 0
+          ? 'WhatsApp products cannot be added to cart — please inquire via WhatsApp'
+          : 'None of the selected items are currently in stock'
+      );
       return;
     }
 
     setIsBatchProcessing(true);
-    for (const prod of inStockSelected) {
+    for (const prod of cartableSelected) {
       await cart.addToCart(prod);
       await wishlist.removeProduct(prod._id);
+    }
+    if (whatsappSkipped > 0) {
+      toast.info(
+        `Skipped ${whatsappSkipped} WhatsApp ${whatsappSkipped === 1 ? 'product' : 'products'} (inquire via WhatsApp)`
+      );
     }
     setSelectedIds([]);
     setIsBatchProcessing(false);
@@ -214,9 +235,15 @@ export default function Wishlist() {
   };
 
   const handleMoveAllInStockToCart = async () => {
-    const inStockItems = list.filter((p) => p.stock > 0);
+    const inStockItems = list.filter((p) => p.stock > 0 && !p.is_whatsapp);
+    const whatsappSkipped = list.filter((p) => p.stock > 0 && p.is_whatsapp).length;
+
     if (inStockItems.length === 0) {
-      toast.error('No in-stock items available to move');
+      toast.error(
+        whatsappSkipped > 0
+          ? 'WhatsApp products cannot be added to cart — please inquire via WhatsApp'
+          : 'No in-stock items available to move'
+      );
       return;
     }
 
@@ -224,6 +251,11 @@ export default function Wishlist() {
     for (const prod of inStockItems) {
       await cart.addToCart(prod);
       await wishlist.removeProduct(prod._id);
+    }
+    if (whatsappSkipped > 0) {
+      toast.info(
+        `Skipped ${whatsappSkipped} WhatsApp ${whatsappSkipped === 1 ? 'product' : 'products'} (inquire via WhatsApp)`
+      );
     }
     setSelectedIds([]);
     setIsMovingAll(false);
@@ -244,6 +276,7 @@ export default function Wishlist() {
       <WishlistSummaryHeader
         totalCount={list.length}
         inStockCount={inStockCount}
+        cartableInStockCount={cartableInStockCount}
         totalValue={totalValue}
         selectedCount={selectedIds.length}
         onMoveAllInStockToCart={handleMoveAllInStockToCart}

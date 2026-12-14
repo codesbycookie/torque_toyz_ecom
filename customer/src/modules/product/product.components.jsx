@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/core/contexts/auth.context";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ import {
   Minus,
   Plus,
   Loader2,
+  MessageCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApi } from "@/core/contexts/api.context";
@@ -63,6 +64,44 @@ export const resolveProductImage = (img, seedKey = 0) => {
   return img;
 };
 
+export async function openWhatsAppProductChat({ product, settings, home }) {
+  let rawNumber = settings?.values?.whatsapp_number || home?.data?.whatsappNumber || "";
+  if (!rawNumber && typeof settings?.fetchPublic === "function") {
+    const loaded = await settings.fetchPublic();
+    rawNumber = loaded?.whatsapp_number || "";
+  }
+
+  const cleanNumber = String(rawNumber).replace(/\D/g, "");
+  if (!cleanNumber) {
+    toast.error("WhatsApp ordering is currently unavailable. Please contact support.");
+    return;
+  }
+
+  const productUrl = `${window.location.origin}/products/${product?.slug || product?._id || ""}`;
+  const priceText = Number(product?.price || 0).toLocaleString("en-IN");
+  const categoryName = product?.category?.name;
+  const skuText = product?.sku;
+
+  const lines = [
+    "Hello! I saw this product on your store and would like to know more about it and place an order:",
+    "",
+    `*Product:* ${product?.name || "Product"}`,
+    `*Price:* ₹${priceText}`,
+    ...(categoryName ? [`*Category:* ${categoryName}`] : []),
+    ...(skuText ? [`*SKU:* ${skuText}`] : []),
+    `*Link:* ${productUrl}`,
+    "",
+    "Could you please share availability, delivery timeline, and ordering details? Thank you!",
+  ];
+  const message = lines.join("\n");
+
+  window.open(
+    `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`,
+    "_blank",
+    "noopener,noreferrer"
+  );
+}
+
 // ─── Add to Cart / Quantity Stepper Control (- [count] +) ─────
 export function CartQuantityControl({
   product,
@@ -70,11 +109,12 @@ export function CartQuantityControl({
   size = "sm", // "sm" | "md" | "lg"
   className = "",
 }) {
-  const { cart } = useApi();
+  const { cart, settings, home } = useApi();
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [isUpdating, setIsUpdating] = useState(false);
+  const updatingRef = useRef(false);
 
   const productId = String(product?._id || product?.id || "");
   const cartItem = cart?.items?.find((item) => {
@@ -165,6 +205,41 @@ export function CartQuantityControl({
     addBtn: "h-8 sm:h-9 text-xs sm:text-sm rounded-full",
     addIcon: "size-3.5 mr-1 sm:mr-1.5",
   };
+
+  // WhatsApp-only product: show "Ask through WhatsApp" instead of Add to Cart
+  if (product?.is_whatsapp) {
+    return (
+      <Button
+        type="button"
+        disabled={isOutOfStock || !product?.active || isUpdating}
+        className={cn(
+          "cart-quantity-control bg-[#25D366] hover:bg-[#1ebe5d] active:bg-[#19a851] text-white font-semibold shadow-xs border border-transparent transition-all active:scale-[0.98] cursor-pointer",
+          sizeConfig.addBtn,
+          className
+        )}
+        onClick={async (e) => {
+          e?.preventDefault?.();
+          e?.stopPropagation?.();
+          if (isOutOfStock || !product?.active || isUpdating || updatingRef.current) return;
+          try {
+            updatingRef.current = true;
+            setIsUpdating(true);
+            await openWhatsAppProductChat({ product, settings, home });
+          } finally {
+            updatingRef.current = false;
+            setIsUpdating(false);
+          }
+        }}
+      >
+        {isUpdating ? (
+          <Loader2 className={cn(sizeConfig.addIcon, "animate-spin")} />
+        ) : (
+          <MessageCircle className={sizeConfig.addIcon} />
+        )}
+        {isOutOfStock ? "Out of stock" : "Ask through WhatsApp"}
+      </Button>
+    );
+  }
 
   // State 1: When NOT in cart (count === 0)
   if (count <= 0) {

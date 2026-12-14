@@ -16,6 +16,7 @@ export const createProductSchema = z.object({
   stock: z.number().nonnegative().optional().default(0),
   category: z.string().min(1, 'Category is required'),
   active: z.boolean().optional().default(true),
+  is_whatsapp: z.boolean().optional().default(false),
   ui: productUISchema.optional(),
 });
 

@@ -5,7 +5,7 @@ import Setting from '@db/models/setting.model.ts';
 import { getRecommendations } from '@modules/recommendation/recommendation.services.ts';
 
 export const getHomePageData = async (userId?: string) => {
-  const [categories, products, wishlist, rawBanner, rawHeroBanners, rawRecommendations] =
+  const [categories, products, wishlist, rawBanner, rawHeroBanners, rawWhatsappNumber, rawRecommendations] =
     await Promise.all([
       Category.find({ deleted: false, active: true })
         .select('name slug description images')
@@ -23,6 +23,7 @@ export const getHomePageData = async (userId?: string) => {
       userId ? Wishlist.findOne({ user: userId }).select('products').lean() : null,
       Setting.get('ecom_announcement_banner'),
       Setting.get('ecom_hero_banners'),
+      Setting.get('whatsapp_number'),
       getRecommendations({ userId, limit: 12 }),
     ]);
 
@@ -66,9 +67,15 @@ export const getHomePageData = async (userId?: string) => {
       ? rawHeroBanners
       : null;
 
+  const whatsappNumber =
+    typeof rawWhatsappNumber === 'string' && rawWhatsappNumber.trim().length > 0
+      ? rawWhatsappNumber.trim()
+      : null;
+
   return {
     announcementBanner,
     heroBanners,
+    whatsappNumber,
     categories,
     products: mappedProducts,
     featuredPicks,

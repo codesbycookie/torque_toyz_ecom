@@ -65,6 +65,11 @@ export const useProductColumns = (products, options = {}) => {
                     Trending
                   </Badge>
                 )}
+                {product.is_whatsapp && (
+                  <Badge className="h-4 px-1.5 text-[10px] font-normal bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
+                    WhatsApp
+                  </Badge>
+                )}
               </div>
               {product.ui?.badges?.length > 0 && (
                 <div className="flex items-center gap-1 flex-wrap">

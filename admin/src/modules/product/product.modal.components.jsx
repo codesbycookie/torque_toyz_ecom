@@ -718,6 +718,7 @@ export const Create = ({ submitFn = () => { }, closeModal = () => { }, exported 
       price: 0,
       weight: 0,
       active: true,
+      is_whatsapp: false,
     },
   });
 
@@ -886,6 +887,7 @@ export const Edit = ({
       price: product?.price ?? 0,
       weight: product?.weight ?? 0,
       active: product?.active ?? true,
+      is_whatsapp: product?.is_whatsapp ?? false,
     },
   });
 

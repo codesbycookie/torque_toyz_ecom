@@ -33,6 +33,8 @@ export const parseProductUpload = (req: Request, res: Response, next: NextFuncti
   if (req.body.price !== undefined) req.body.price = Number(req.body.price);
   if (req.body.active === 'true') req.body.active = true;
   if (req.body.active === 'false') req.body.active = false;
+  if (req.body.is_whatsapp === 'true') req.body.is_whatsapp = true;
+  if (req.body.is_whatsapp === 'false') req.body.is_whatsapp = false;
 
   // Handle form-data stringified ui object
   if (typeof req.body.ui === 'string') {
@@ -107,6 +109,8 @@ export const parseCategoryUpload = (req: Request, res: Response, next: NextFunct
 
   if (req.body.active === 'true') req.body.active = true;
   if (req.body.active === 'false') req.body.active = false;
+  if (req.body.is_whatsapp === 'true') req.body.is_whatsapp = true;
+  if (req.body.is_whatsapp === 'false') req.body.is_whatsapp = false;
 
   next();
 };

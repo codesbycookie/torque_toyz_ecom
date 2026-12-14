@@ -410,6 +410,28 @@ export default function ProductForm({ form, categories = [] }) {
           )}
         />
 
+        {/* WhatsApp Product switch */}
+        <FormField
+          control={form.control}
+          name="is_whatsapp"
+          render={({ field }) => (
+            <FormItem className="flex items-center justify-between rounded-lg border p-3">
+              <div className="space-y-0.5">
+                <FormLabel className="text-sm">WhatsApp Product</FormLabel>
+                <p className="text-xs text-muted-foreground">
+                  Show &quot;Ask through WhatsApp&quot; instead of Add to Cart on storefront.
+                </p>
+              </div>
+              <FormControl>
+                <Switch
+                  checked={Boolean(field.value)}
+                  onCheckedChange={field.onChange}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+
         {/* Active switch */}
         <FormField
           control={form.control}

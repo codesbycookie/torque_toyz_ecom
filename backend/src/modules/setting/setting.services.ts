@@ -8,7 +8,7 @@ const SECTIONS: Record<string, string[]> = {
     orders: ['free_delivery', 'low_stock_threshold', 'allow_cod', 'allow_online_payment', 'min_order_amount', 'gst_percentage', 'platform_fee'],
     catalog: ['default_product_images'],
     site: ['new_signups_enabled'],
-    ecom: ['ecom_announcement_banner', 'ecom_hero_banners'],
+    ecom: ['ecom_announcement_banner', 'ecom_hero_banners', 'whatsapp_number'],
 };
 
 export const getAllSettings = async () => {

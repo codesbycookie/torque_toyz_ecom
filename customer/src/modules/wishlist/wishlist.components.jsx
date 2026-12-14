@@ -45,13 +45,17 @@ import {
   ArrowUpDown,
   Filter,
   CheckCircle2,
+  MessageCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useApi } from "@/core/contexts/api.context";
+import { openWhatsAppProductChat } from "@/modules/product/product.components";
 
 // ─── Wishlist Summary Header Component ─────────────────────────────
 export function WishlistSummaryHeader({
   totalCount,
   inStockCount,
+  cartableInStockCount = inStockCount,
   totalValue,
   selectedCount,
   onMoveAllInStockToCart,
@@ -95,14 +99,14 @@ export function WishlistSummaryHeader({
         {/* Right Batch Header Actions */}
         {totalCount > 0 && (
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            {inStockCount > 0 && (
+            {cartableInStockCount > 0 && (
               <Button
                 onClick={onMoveAllInStockToCart}
                 disabled={isMovingAll}
                 className="gap-2 font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
               >
                 <ShoppingCart className="size-4" />
-                {isMovingAll ? "Moving items..." : `Move All In-Stock (${inStockCount})`}
+                {isMovingAll ? "Moving items..." : `Move All In-Stock (${cartableInStockCount})`}
               </Button>
             )}
             {onClearAll}
@@ -346,6 +350,7 @@ export function WishlistGridCard({
   isAddingToCart,
 }) {
   const navigate = useNavigate();
+  const { settings, home } = useApi();
   const firstImage = product.images?.[0];
   const price = Number(product.price || 0);
   const isOutOfStock = product.stock <= 0;
@@ -467,15 +472,27 @@ export function WishlistGridCard({
             </span>
           </div>
 
-          <Button
-            size="sm"
-            disabled={isOutOfStock || isAddingToCart}
-            onClick={() => onAddToCart(product)}
-            className="gap-1.5 text-xs font-semibold px-3 h-8 shadow-2xs"
-          >
-            <ShoppingCart className="size-3.5" />
-            Add to Cart
-          </Button>
+          {product.is_whatsapp ? (
+            <Button
+              size="sm"
+              disabled={isOutOfStock}
+              onClick={() => openWhatsAppProductChat({ product, settings, home })}
+              className="gap-1.5 text-xs font-semibold px-3 h-8 shadow-2xs bg-[#25D366] hover:bg-[#1ebe5d] text-white"
+            >
+              <MessageCircle className="size-3.5" />
+              Ask through WhatsApp
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              disabled={isOutOfStock || isAddingToCart}
+              onClick={() => onAddToCart(product)}
+              className="gap-1.5 text-xs font-semibold px-3 h-8 shadow-2xs"
+            >
+              <ShoppingCart className="size-3.5" />
+              Add to Cart
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -492,6 +509,7 @@ export function WishlistListCard({
   isAddingToCart,
 }) {
   const navigate = useNavigate();
+  const { settings, home } = useApi();
   const firstImage = product.images?.[0];
   const price = Number(product.price || 0);
   const isOutOfStock = product.stock <= 0;
@@ -593,15 +611,27 @@ export function WishlistListCard({
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              disabled={isOutOfStock || isAddingToCart}
-              onClick={() => onAddToCart(product)}
-              className="gap-1.5 text-xs font-semibold px-4 h-9 shadow-2xs"
-            >
-              <ShoppingCart className="size-4" />
-              Add to Cart
-            </Button>
+            {product.is_whatsapp ? (
+              <Button
+                size="sm"
+                disabled={isOutOfStock}
+                onClick={() => openWhatsAppProductChat({ product, settings, home })}
+                className="gap-1.5 text-xs font-semibold px-4 h-9 shadow-2xs bg-[#25D366] hover:bg-[#1ebe5d] text-white"
+              >
+                <MessageCircle className="size-4" />
+                Ask through WhatsApp
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                disabled={isOutOfStock || isAddingToCart}
+                onClick={() => onAddToCart(product)}
+                className="gap-1.5 text-xs font-semibold px-4 h-9 shadow-2xs"
+              >
+                <ShoppingCart className="size-4" />
+                Add to Cart
+              </Button>
+            )}
 
             <Button
               size="icon"
@@ -628,6 +658,7 @@ export function WishlistTableRow({
   isAddingToCart,
 }) {
   const navigate = useNavigate();
+  const { settings, home } = useApi();
   const firstImage = product.images?.[0];
   const price = Number(product.price || 0);
   const isOutOfStock = product.stock <= 0;
@@ -676,15 +707,27 @@ export function WishlistTableRow({
       </TableCell>
       <TableCell className="text-right">
         <div className="flex items-center justify-end gap-2">
-          <Button
-            size="sm"
-            disabled={isOutOfStock || isAddingToCart}
-            onClick={() => onAddToCart(product)}
-            className="gap-1.5 text-xs font-medium h-8 px-3"
-          >
-            <ShoppingCart className="size-3.5" />
-            Add to Cart
-          </Button>
+          {product.is_whatsapp ? (
+            <Button
+              size="sm"
+              disabled={isOutOfStock}
+              onClick={() => openWhatsAppProductChat({ product, settings, home })}
+              className="gap-1.5 text-xs font-medium h-8 px-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white"
+            >
+              <MessageCircle className="size-3.5" />
+              Ask through WhatsApp
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              disabled={isOutOfStock || isAddingToCart}
+              onClick={() => onAddToCart(product)}
+              className="gap-1.5 text-xs font-medium h-8 px-3"
+            >
+              <ShoppingCart className="size-3.5" />
+              Add to Cart
+            </Button>
+          )}
           <Button
             size="icon"
             variant="ghost"

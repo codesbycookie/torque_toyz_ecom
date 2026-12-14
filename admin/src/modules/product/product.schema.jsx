@@ -19,6 +19,7 @@ export const productCreateSchema = z.object({
   price: z.coerce.number().min(0, { error: "price cannot be negative" }).default(0),
   weight: z.coerce.number().min(0, { error: "weight cannot be negative" }).default(0),
   active: z.boolean().default(true),
+  is_whatsapp: z.boolean().default(false),
   ui: productUISettingsSchema.optional().default({
     slash_price: 0,
     actual_price: 0,

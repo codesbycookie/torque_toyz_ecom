@@ -19,6 +19,7 @@ export interface IProduct extends Document {
   weight: number;
   price: number;
   active: boolean;
+  is_whatsapp: boolean;
   deleted: boolean;
   stock: number;
   ui?: IProductUI;
@@ -72,6 +73,7 @@ const ProductSchema = new Schema<IProduct, IProductModel>(
       is_trending: { type: Boolean, default: false },
     },
     active: { type: Boolean, default: true },
+    is_whatsapp: { type: Boolean, default: false },
     deleted: { type: Boolean, default: false },
     deletedAt: { type: Date },
   },
