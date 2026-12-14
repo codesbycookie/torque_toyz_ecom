@@ -48,7 +48,7 @@ WishlistSchema.statics.addProduct = async function (
     { user: userId },
     { $addToSet: { products: productId } },
     { upsert: true, new: true, runValidators: true, context: "query" }
-  );
+  ).populate("products");
 };
 
 WishlistSchema.statics.removeProduct = async function (
@@ -59,7 +59,7 @@ WishlistSchema.statics.removeProduct = async function (
     { user: userId },
     { $pull: { products: productId } },
     { new: true }
-  );
+  ).populate("products");
 };
 
 WishlistSchema.statics.clear = async function (

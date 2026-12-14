@@ -120,8 +120,8 @@ export default function Home() {
 
   const wishlistedIds = user
     ? (wishlist.list?.length
-        ? wishlist.list.map((p) => p._id)
-        : homeData?.wishlistIds || [])
+        ? wishlist.list.map((p) => String(p?._id || p?.id || p || ""))
+        : (homeData?.wishlistIds || []).map((id) => String(id)))
     : [];
 
   const heroSlides =

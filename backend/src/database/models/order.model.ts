@@ -63,6 +63,7 @@ export interface IOrder extends Document {
   payment?: IPayment;
   status: OrderStatus;
   delivery_partner_url?: string;
+  tracking_id?: string;
   status_history: IStatusEntry[];
 
   active: boolean;
@@ -80,7 +81,7 @@ export interface IOrderModel extends Model<IOrder> {
     status: OrderStatus,
     note?: string
   ): Promise<IOrder | null>;
-  updateDeliveryPartnerUrl(id: string, url: string): Promise<IOrder | null>;
+  updateDeliveryPartnerUrl(id: string, url: string, trackingId?: string): Promise<IOrder | null>;
   removeOrder(id: string): Promise<IOrder | null>;
   retrieveOrder(id: string): Promise<IOrder | null>;
   eraseOrder(id: string): Promise<IOrder | null>;
@@ -162,6 +163,7 @@ const OrderSchema = new Schema<IOrder, IOrderModel>(
     },
     guest_id: { type: String },
     delivery_partner_url: { type: String, trim: true },
+    tracking_id: { type: String, trim: true },
     items: {
       type: [OrderItemSchema],
       default: [],
@@ -254,16 +256,22 @@ OrderSchema.statics.updateStatus = async function (
 
 OrderSchema.statics.updateDeliveryPartnerUrl = async function (
   id: string,
-  url: string
+  url: string,
+  trackingId?: string
 ): Promise<IOrder | null> {
   const isObjectId = Types.ObjectId.isValid(id);
   const filter = isObjectId
     ? { $or: [{ _id: id }, { code: id }], deleted: false }
     : { code: id, deleted: false };
 
+  const updateFields: Record<string, string> = { delivery_partner_url: url };
+  if (trackingId !== undefined) {
+    updateFields.tracking_id = trackingId;
+  }
+
   return this.findOneAndUpdate(
     filter,
-    { $set: { delivery_partner_url: url } },
+    { $set: updateFields },
     { new: true }
   );
 };

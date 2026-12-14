@@ -107,24 +107,32 @@ export const ChangeOrderStatus = ({
 }) => {
   const [status, setStatus] = useState(initialStatus || order?.status || "");
   const [trackingUrl, setTrackingUrl] = useState(order?.delivery_partner_url || "");
+  const [trackingId, setTrackingId] = useState(order?.tracking_id || "");
   const [submitting, setSubmitting] = useState(false);
 
   if (!order) return null;
 
+  const isUnchanged =
+    status === order.status &&
+    trackingUrl.trim() === (order.delivery_partner_url || "") &&
+    trackingId.trim() === (order.tracking_id || "");
+
   const handleSubmit = async () => {
-    const isUnchanged =
-      status === order.status && trackingUrl.trim() === (order.delivery_partner_url || "");
     if (isUnchanged) {
       closeModal();
       return;
     }
     if (status === "shipped" && !trackingUrl.trim()) {
-      toast.error("Please enter a tracking URL for shipped orders");
+      toast.error("Please enter a courier partner URL for shipped orders");
+      return;
+    }
+    if (status === "shipped" && !trackingId.trim()) {
+      toast.error("Please enter a courier tracking ID for shipped orders");
       return;
     }
     try {
       setSubmitting(true);
-      await submitFn(order, status, trackingUrl.trim());
+      await submitFn(order, status, trackingUrl.trim(), trackingId.trim());
       closeModal();
     } finally {
       setSubmitting(false);
@@ -181,20 +189,37 @@ export const ChangeOrderStatus = ({
         </div>
 
         {status === "shipped" && (
-          <div className="space-y-2 pt-2 animate-in fade-in duration-300">
-            <Label htmlFor="trackingUrl" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Tracking / Courier URL <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="trackingUrl"
-              type="url"
-              placeholder="https://courier-tracking.com/track/..."
-              value={trackingUrl}
-              onChange={(e) => setTrackingUrl(e.target.value)}
-              required
-            />
+          <div className="space-y-3 pt-2 animate-in fade-in duration-300">
+            <div className="space-y-2">
+              <Label htmlFor="trackingUrl" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Courier Partner URL <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="trackingUrl"
+                type="url"
+                placeholder="https://courier-tracking.com/track/..."
+                value={trackingUrl}
+                onChange={(e) => setTrackingUrl(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="trackingId" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Courier Tracking ID <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="trackingId"
+                type="text"
+                placeholder="e.g. AWB123456789"
+                value={trackingId}
+                onChange={(e) => setTrackingId(e.target.value)}
+                required
+              />
+            </div>
+
             <p className="text-xs text-muted-foreground">
-              Customers will see this tracking link in their order dashboard.
+              Customers will see this courier link and tracking ID in their order dashboard.
             </p>
           </div>
         )}
@@ -208,7 +233,7 @@ export const ChangeOrderStatus = ({
         </DialogClose>
         <Button
           size="default"
-          disabled={submitting || order.status === "cancelled" || (status === order.status && trackingUrl.trim() === (order.delivery_partner_url || ""))}
+          disabled={submitting || order.status === "cancelled" || isUnchanged}
           onClick={handleSubmit}
         >
           {submitting ? "Updating..." : "Update Status"}
@@ -636,6 +661,12 @@ export const ViewOrder = ({
                   )}
                 </div>
               </div>
+              {order.tracking_id && (
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-muted-foreground font-medium">Tracking ID:</span>
+                  <span className="font-mono font-semibold text-foreground">{order.tracking_id}</span>
+                </div>
+              )}
               {order.delivery_partner_url ? (
                 <p className="text-xs text-muted-foreground font-mono truncate" title={order.delivery_partner_url}>
                   {order.delivery_partner_url}
@@ -916,23 +947,29 @@ export const UpdateTrackingUrl = ({
   closeModal = () => { },
 }) => {
   const [trackingUrl, setTrackingUrl] = useState(order?.delivery_partner_url || "");
+  const [trackingId, setTrackingId] = useState(order?.tracking_id || "");
   const [submitting, setSubmitting] = useState(false);
 
   if (!order) return null;
 
+  const isUnchanged =
+    trackingUrl.trim() === (order.delivery_partner_url || "") &&
+    trackingId.trim() === (order.tracking_id || "");
+
   const handleSubmit = async (e) => {
     e?.preventDefault();
-    const trimmed = trackingUrl.trim();
-    if (!trimmed) {
-      toast.error("Please enter a tracking URL");
+    const trimmedUrl = trackingUrl.trim();
+    const trimmedId = trackingId.trim();
+    if (!trimmedUrl) {
+      toast.error("Please enter a courier partner URL");
       return;
     }
     try {
       setSubmitting(true);
-      await submitFn(order, trimmed);
+      await submitFn(order, trimmedUrl, trimmedId);
       closeModal();
     } catch (err) {
-      console.error("Failed to update tracking URL:", err);
+      console.error("Failed to update tracking details:", err);
     } finally {
       setSubmitting(false);
     }
@@ -959,32 +996,41 @@ export const UpdateTrackingUrl = ({
           </Badge>
         </div>
 
-        {order.delivery_partner_url ? (
+        {order.delivery_partner_url || order.tracking_id ? (
           <div className="space-y-1.5 p-3 rounded-lg border bg-sky-500/5 border-sky-500/20 text-xs">
             <div className="flex items-center justify-between text-muted-foreground font-medium">
-              <span>Current Tracking URL:</span>
-              <a
-                href={order.delivery_partner_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline inline-flex items-center gap-1 font-semibold"
-              >
-                Open Link <ExternalLink className="size-3" />
-              </a>
+              <span>Current Tracking Details:</span>
+              {order.delivery_partner_url && (
+                <a
+                  href={order.delivery_partner_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline inline-flex items-center gap-1 font-semibold"
+                >
+                  Open Link <ExternalLink className="size-3" />
+                </a>
+              )}
             </div>
-            <p className="font-mono text-foreground truncate" title={order.delivery_partner_url}>
-              {order.delivery_partner_url}
-            </p>
+            {order.tracking_id && (
+              <p className="font-mono text-foreground">
+                ID: <span className="font-semibold">{order.tracking_id}</span>
+              </p>
+            )}
+            {order.delivery_partner_url && (
+              <p className="font-mono text-foreground truncate" title={order.delivery_partner_url}>
+                {order.delivery_partner_url}
+              </p>
+            )}
           </div>
         ) : (
           <div className="p-3 rounded-lg border border-dashed text-xs text-muted-foreground bg-muted/20">
-            No tracking URL is currently assigned to this order.
+            No tracking details are currently assigned to this order.
           </div>
         )}
 
         <div className="space-y-2">
           <Label htmlFor="trackingUrlInput" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Tracking / Courier URL <span className="text-destructive">*</span>
+            Courier Partner URL <span className="text-destructive">*</span>
           </Label>
           <Input
             id="trackingUrlInput"
@@ -995,8 +1041,21 @@ export const UpdateTrackingUrl = ({
             required
             autoFocus
           />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="trackingIdInput" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Courier Tracking ID
+          </Label>
+          <Input
+            id="trackingIdInput"
+            type="text"
+            placeholder="e.g. AWB123456789"
+            value={trackingId}
+            onChange={(e) => setTrackingId(e.target.value)}
+          />
           <p className="text-xs text-muted-foreground">
-            Customers will see this tracking link and carrier iframe directly in their tracking portal.
+            Customers will see this courier link and tracking ID directly in their tracking portal.
           </p>
         </div>
 
@@ -1009,9 +1068,9 @@ export const UpdateTrackingUrl = ({
           <Button
             type="submit"
             size="default"
-            disabled={submitting || !trackingUrl.trim() || trackingUrl.trim() === (order.delivery_partner_url || "")}
+            disabled={submitting || !trackingUrl.trim() || isUnchanged}
           >
-            {submitting ? "Saving..." : "Save Tracking URL"}
+            {submitting ? "Saving..." : "Save Tracking Details"}
           </Button>
         </DialogFooter>
       </form>

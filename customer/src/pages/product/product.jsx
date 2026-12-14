@@ -120,7 +120,7 @@ export default function ProductsPage() {
   };
   const loading = products.loading || {};
   const wishlistItems = wishlist.state || wishlist.list || [];
-  const wishlistedIds = wishlistItems.map((p) => p._id);
+  const wishlistedIds = wishlistItems.map((p) => String(p?._id || p?.id || p || ""));
 
   // Fetch backend categories and wishlist on mount using useLoad
   useEffect(() => {

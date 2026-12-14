@@ -58,7 +58,7 @@ const controllers = {
     req: AccessRequest<
       { id: string },
       {},
-      { status: string; note?: string; delivery_partner_url?: string; url?: string; tracking_url?: string }
+      { status: string; note?: string; delivery_partner_url?: string; url?: string; tracking_url?: string; tracking_id?: string }
     >,
     res: Response
   ) => {
@@ -68,18 +68,20 @@ const controllers = {
     const { id } = req.params;
     const { status, note } = req.body;
     const trackingUrl = req.body.delivery_partner_url || req.body.url || req.body.tracking_url;
-    const order = await service.updateOrderStatus(id, status as any, note, trackingUrl);
+    const trackingId = req.body.tracking_id;
+    const order = await service.updateOrderStatus(id, status as any, note, trackingUrl, trackingId);
     if (!order) return sendResponse.notFound(res, "order");
     return sendResponse.updated(res, "order", order);
   },
 
   setDeliveryPartnerUrl: async (
-    req: Request<{ id: string }, {}, { url?: string; delivery_partner_url?: string }>,
+    req: Request<{ id: string }, {}, { url?: string; delivery_partner_url?: string; tracking_id?: string }>,
     res: Response
   ) => {
     const { id } = req.params;
     const url = req.body.url || req.body.delivery_partner_url || "";
-    const order = await service.setDeliveryPartnerUrl(id, url);
+    const trackingId = req.body.tracking_id;
+    const order = await service.setDeliveryPartnerUrl(id, url, trackingId);
     if (!order) return sendResponse.notFound(res, "order");
     return sendResponse.updated(res, "order", order);
   },

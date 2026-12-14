@@ -103,20 +103,33 @@ export const useOrderModule = (exported) => {
     });
   };
 
-  const setStatus = async (order, status, trackingUrl) => {
+  const setStatus = async (order, status, trackingUrl, trackingId) => {
     if (order.status === "cancelled") {
       toast.error("Cannot change status of a cancelled order");
       return;
     }
-    if (order.status === status && !trackingUrl) return;
+    const cleanUrl = trackingUrl?.trim() || "";
+    const cleanTrackingId = trackingId?.trim() || "";
+    if (order.status === status && !cleanUrl && !cleanTrackingId) return;
 
-    if (trackingUrl) {
-      await crud.updateDeliveryPartnerUrl(order._id, { url: trackingUrl, delivery_partner_url: trackingUrl });
-      update(order._id, { delivery_partner_url: trackingUrl });
+    if (cleanUrl) {
+      await crud.updateDeliveryPartnerUrl(order._id, {
+        url: cleanUrl,
+        delivery_partner_url: cleanUrl,
+        ...(cleanTrackingId ? { tracking_id: cleanTrackingId } : {}),
+      });
+      update(order._id, {
+        delivery_partner_url: cleanUrl,
+        ...(cleanTrackingId ? { tracking_id: cleanTrackingId } : {}),
+      });
     }
 
     if (order.status !== status) {
-      await crud.updateStatus(order._id, { status, ...(trackingUrl ? { delivery_partner_url: trackingUrl, url: trackingUrl } : {}) });
+      await crud.updateStatus(order._id, {
+        status,
+        ...(cleanUrl ? { delivery_partner_url: cleanUrl, url: cleanUrl } : {}),
+        ...(cleanTrackingId ? { tracking_id: cleanTrackingId } : {}),
+      });
 
       const isPaid = order.payment?.status === "paid";
       if (status === "cancelled" && isPaid) {
@@ -169,7 +182,8 @@ export const useOrderModule = (exported) => {
     return openModal(modals.changeStatus, {
       order,
       initialStatus,
-      submitFn: (order, status, trackingUrl) => setStatus(order, status, trackingUrl),
+      submitFn: (order, status, trackingUrl, trackingId) =>
+        setStatus(order, status, trackingUrl, trackingId),
       exported,
     });
   };
@@ -177,7 +191,7 @@ export const useOrderModule = (exported) => {
   const openUpdateTrackingUrl = (order) => {
     return openModal(modals.updateTrackingUrl, {
       order,
-      submitFn: (ord, url) => setDeliveryPartnerUrl(ord, url),
+      submitFn: (ord, url, trackingId) => setDeliveryPartnerUrl(ord, url, trackingId),
       exported,
     });
   };
@@ -191,16 +205,25 @@ export const useOrderModule = (exported) => {
     });
   };
 
-  const setDeliveryPartnerUrl = (order, url) => {
-    return crud.updateDeliveryPartnerUrl(order._id, { url, delivery_partner_url: url }).then(() => {
-      update(order._id, { delivery_partner_url: url });
+  const setDeliveryPartnerUrl = (order, url, trackingId) => {
+    const payload = {
+      url,
+      delivery_partner_url: url,
+      ...(trackingId !== undefined ? { tracking_id: trackingId } : {}),
+    };
+    return crud.updateDeliveryPartnerUrl(order._id, payload).then(() => {
+      const updates = {
+        delivery_partner_url: url,
+        ...(trackingId !== undefined ? { tracking_id: trackingId } : {}),
+      };
+      update(order._id, updates);
       if (store.current?._id === order._id) {
         setCurrent({
           ...store.current,
-          delivery_partner_url: url,
+          ...updates,
         });
       }
-      toast.success(`Tracking link updated for ${order.code}`);
+      toast.success(`Tracking details updated for ${order.code}`);
     });
   };
 

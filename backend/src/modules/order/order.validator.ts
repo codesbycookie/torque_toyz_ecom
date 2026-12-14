@@ -20,6 +20,10 @@ export const createOrderSchema = z.object({
 export const updateStatusSchema = z.object({
     status: z.enum(['placed', 'confirmed', 'shipped', 'delivered', 'cancelled']),
     note: z.string().trim().optional(),
+    delivery_partner_url: z.string().trim().optional(),
+    url: z.string().trim().optional(),
+    tracking_url: z.string().trim().optional(),
+    tracking_id: z.string().trim().optional(),
 });
 
 export const updatePaymentStatusSchema = z.object({
@@ -31,6 +35,7 @@ export const updateDeliveryPartnerUrl = z
   .object({
     url: z.string().trim().optional(),
     delivery_partner_url: z.string().trim().optional(),
+    tracking_id: z.string().trim().optional(),
   })
   .refine((data) => Boolean(data.url || data.delivery_partner_url), {
     message: "url or delivery_partner_url is required",

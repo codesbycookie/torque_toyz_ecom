@@ -303,7 +303,7 @@ export default function OrderTracking() {
     paymentStatus !== "paid" &&
     !isCancelled;
 
-  // Delivery Partner URL from model or alternate shipment fields
+  // Delivery Partner URL & Tracking ID from model or alternate shipment fields
   const deliveryPartnerUrl =
     orderDetails.delivery_partner_url ||
     orderDetails.tracking_url ||
@@ -311,6 +311,11 @@ export default function OrderTracking() {
     orderDetails.carrier_url ||
     orderDetails.courier_url ||
     orderDetails.shipment?.tracking_url ||
+    "";
+  const trackingId =
+    orderDetails.tracking_id ||
+    orderDetails.trackingId ||
+    orderDetails.shipment?.tracking_id ||
     "";
 
   // 4 Pipeline Milestones matching the exact backend OrderStatus progression
@@ -1228,22 +1233,37 @@ export default function OrderTracking() {
                         </Badge>
                       )}
                     </div>
-                    {deliveryPartnerUrl && (
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => copyToClipboard(deliveryPartnerUrl, "Tracking link")}
-                          className="h-7 px-2.5 text-xs rounded-lg gap-1.5"
-                        >
-                          <Copy className="size-3" />
-                          <span>Copy URL</span>
-                        </Button>
-                        <Button asChild variant="outline" size="sm" className="h-7 text-xs rounded-lg gap-1">
-                          <a href={deliveryPartnerUrl} target="_blank" rel="noopener noreferrer">
-                            Carrier Portal <ExternalLink className="size-3" />
-                          </a>
-                        </Button>
+                    {(deliveryPartnerUrl || trackingId) && (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {trackingId && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => copyToClipboard(trackingId, "Tracking ID")}
+                            className="h-7 px-2.5 text-xs rounded-lg gap-1.5 font-mono"
+                          >
+                            <Copy className="size-3" />
+                            <span>ID: {trackingId}</span>
+                          </Button>
+                        )}
+                        {deliveryPartnerUrl && (
+                          <>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => copyToClipboard(deliveryPartnerUrl, "Tracking link")}
+                              className="h-7 px-2.5 text-xs rounded-lg gap-1.5"
+                            >
+                              <Copy className="size-3" />
+                              <span>Copy URL</span>
+                            </Button>
+                            <Button asChild variant="outline" size="sm" className="h-7 text-xs rounded-lg gap-1">
+                              <a href={deliveryPartnerUrl} target="_blank" rel="noopener noreferrer">
+                                Carrier Portal <ExternalLink className="size-3" />
+                              </a>
+                            </Button>
+                          </>
+                        )}
                       </div>
                     )}
                   </div>
