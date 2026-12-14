@@ -1,8 +1,9 @@
 "use client";
 
 import { useFieldArray } from "react-hook-form";
-import { FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { FormControl, FormDescription, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Plus, Trash2 } from "lucide-react";
 
@@ -32,6 +33,24 @@ export default function LocationForm({ form }) {
             <FormLabel>Code</FormLabel>
             <FormControl>
               <Input placeholder="Enter location code (e.g. TN)" {...field} />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={form.control}
+        name="free_delivery"
+        render={({ field }) => (
+          <FormItem className="flex items-center justify-between rounded-lg border p-3">
+            <div className="space-y-0.5">
+              <FormLabel className="text-sm font-medium">Free Delivery</FormLabel>
+              <FormDescription className="text-xs">
+                Waive shipping charges for all orders shipped to this location.
+              </FormDescription>
+            </div>
+            <FormControl>
+              <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} />
             </FormControl>
           </FormItem>
         )}

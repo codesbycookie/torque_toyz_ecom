@@ -15,12 +15,14 @@ export const createLocationSchema = z.object({
   state: z.string().trim().min(2, 'State name is too short'),
   code: z.string().trim().min(2).max(4),
   deliverable: z.boolean().optional().default(true),
+  free_delivery: z.boolean().optional().default(false),
   slabs: z.array(tariffSlabSchema).min(1, 'At least one tariff slab is required'),
 });
 
 export const updateLocationSchema = z.object({
   state: z.string().trim().min(2).optional(),
   code: z.string().trim().min(2).max(4).optional(),
+  free_delivery: z.boolean().optional(),
 });
 
 export const addSlabSchema = tariffSlabSchema;
@@ -37,6 +39,10 @@ export const updateSlabSchema = z
 
 export const setDeliverableStatusSchema = z.object({
   deliverable: z.coerce.boolean(),
+});
+
+export const setFreeDeliveryStatusSchema = z.object({
+  free_delivery: z.coerce.boolean(),
 });
 
 export const findRateForWeightSchema = z.object({

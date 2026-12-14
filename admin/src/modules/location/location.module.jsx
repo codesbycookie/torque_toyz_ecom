@@ -53,6 +53,22 @@ export const useLocationModule = (exported) => {
     });
   };
 
+  const openFreeDeliveryStatus = (id, status, stateName) => {
+    return openModal(modals.freeDeliveryStatus, {
+      id,
+      status,
+      stateName,
+      submitFn: (id, data) => crud.setFreeDeliveryStatus(id, data),
+      exported,
+    });
+  };
+
+  const toggleFreeDelivery = (location) => {
+    return crud.setFreeDeliveryStatus(location._id, {
+      free_delivery: !location.free_delivery,
+    });
+  };
+
   // Read-only — no submitFn, nothing is written back.
   const openViewSlabs = (location) => {
     return openModal(modals.viewSlabs, {
@@ -123,8 +139,10 @@ export const useLocationModule = (exported) => {
     openEdit,
     openDelete,
     openDeliverableStatus,
+    openFreeDeliveryStatus,
     openViewSlabs,
     toggleDeliverable,
+    toggleFreeDelivery,
     addSlab,
     updateSlab,
     removeSlab,

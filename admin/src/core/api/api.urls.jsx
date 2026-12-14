@@ -93,6 +93,10 @@ const apiurls = {
       method: "patch",
       url: (id) => `${base_url}/locations/${id}/deliverable-status`,
     },
+    setFreeDeliveryStatus: {
+      method: "patch",
+      url: (id) => `${base_url}/locations/${id}/free-delivery-status`,
+    },
     addSlab: {
       method: "post",
       url: (id) => `${base_url}/locations/${id}/slabs`,

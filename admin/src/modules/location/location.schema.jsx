@@ -18,9 +18,11 @@ export const locationCreateSchema = z.object({
     .min(2, { error: "Please enter a location code" })
     .transform((v) => v.toUpperCase()),
   deliverable: z.boolean().default(true),
+  free_delivery: z.boolean().default(false),
   slabs: z.array(slabSchema).min(1, { error: "At least one tariff slab is required" }),
 });
 
 export const locationEditSchema = locationCreateSchema.extend({
   deliverable: z.boolean().optional(),
+  free_delivery: z.boolean().optional(),
 });

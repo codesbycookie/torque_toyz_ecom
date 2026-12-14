@@ -69,17 +69,21 @@ export const createOrder = async (userId: string, data: CreateOrderPayload) => {
   const subtotal = items.reduce((sum: number, i: IOrderItem) => sum + i.price * i.quantity, 0);
   const total_weight = items.reduce((sum: number, i: IOrderItem) => sum + i.weight * i.quantity, 0);
 
+  const loc = await Location.findById(data.shipping_address.state)
+    .select("deliverable free_delivery")
+    .lean();
+
   const slab = await getShippingSlab(data.shipping_address.state, total_weight);
   if (!slab) {
-    const loc = await Location.findById(data.shipping_address.state);
     if (!loc || !loc.deliverable) {
       throw new ApiError(400, "Shipping is not available for the selected location");
     }
     throw new ApiError(400, "No delivery rate available for this location/weight");
   }
 
-  const isFreeDelivery = await Setting.get("free_delivery");
-  const shipping_cost = isFreeDelivery === true ? 0 : slab.rate;
+  const isGlobalFreeDelivery = await Setting.get("free_delivery");
+  const isFreeDelivery = isGlobalFreeDelivery === true || loc?.free_delivery === true;
+  const shipping_cost = isFreeDelivery ? 0 : slab.rate;
 
   const settingGst = await Setting.get("gst_percentage");
   const gstRate = typeof settingGst === "number" ? settingGst : 18;

@@ -40,6 +40,10 @@ export const setDeliverableStatus = async (id: string, deliverable: boolean) => 
   return Location.findByIdAndUpdate(id, { deliverable }, { new: true });
 };
 
+export const setFreeDeliveryStatus = async (id: string, free_delivery: boolean) => {
+  return Location.findByIdAndUpdate(id, { free_delivery }, { new: true });
+};
+
 export const eraseLocation = async (id: string) => {
   const erased = await Location.findByIdAndDelete(id);
   if (!erased) return null;

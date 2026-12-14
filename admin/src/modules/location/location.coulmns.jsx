@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,6 +44,26 @@ export const useLocationColumns = (locations) => {
       ),
     },
     {
+      accessorKey: "free_delivery",
+      header: () => Hint("Free Delivery", "Waive shipping charges for this location"),
+      cell: ({ row }) => {
+        const location = row.original;
+        const isFree = Boolean(location.free_delivery);
+        return (
+          <div className="flex items-center gap-2">
+            <Switch
+              checked={isFree}
+              onCheckedChange={() => locations.toggleFreeDelivery(location)}
+              aria-label={`Toggle free delivery for ${location.state}`}
+            />
+            <span className="text-xs text-muted-foreground">
+              {isFree ? "Free" : "Standard"}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
       accessorKey: "actions",
       header: () => Hint("Actions", "More actions"),
       cell: ({ row }) => {
@@ -66,6 +87,18 @@ export const useLocationColumns = (locations) => {
                 onClick={() => locations.openDeliverableStatus(location._id, location.deliverable)}
               >
                 {location.deliverable ? "Mark Non-Deliverable" : "Mark Deliverable"}
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onClick={() =>
+                  locations.openFreeDeliveryStatus(
+                    location._id,
+                    Boolean(location.free_delivery),
+                    location.state
+                  )
+                }
+              >
+                {location.free_delivery ? "Disable Free Delivery" : "Enable Free Delivery"}
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />

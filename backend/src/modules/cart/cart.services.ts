@@ -34,14 +34,28 @@ export const recalculateCartPricing = async (cart: any) => {
   }
 
   let shipping_cost = 0;
-  const isFreeDelivery = await Setting.get("free_delivery");
+  const isGlobalFreeDelivery = await Setting.get("free_delivery");
+  let isLocationFreeDelivery = false;
 
-  if (!isFreeDelivery && cart.shipping_address && cart.shipping_address.state) {
-    const slab = await getShippingSlab(cart.shipping_address.state, total_weight);
-    if (slab) {
-      shipping_cost = slab.rate;
+  if (cart.shipping_address && cart.shipping_address.state) {
+    const stateId =
+      typeof cart.shipping_address.state === "object" && "_id" in cart.shipping_address.state
+        ? cart.shipping_address.state._id
+        : cart.shipping_address.state;
+    const loc = await Location.findOne({ _id: stateId, deliverable: true })
+      .select("free_delivery")
+      .lean();
+    isLocationFreeDelivery = Boolean(loc?.free_delivery);
+
+    if (!isGlobalFreeDelivery && !isLocationFreeDelivery) {
+      const slab = await getShippingSlab(cart.shipping_address.state, total_weight);
+      if (slab) {
+        shipping_cost = slab.rate;
+      }
     }
   }
+
+  const isFreeDelivery = Boolean(isGlobalFreeDelivery) || isLocationFreeDelivery;
 
   const settingGst = await Setting.get("gst_percentage");
   const gstRate = typeof settingGst === "number" ? settingGst : 18;
@@ -274,7 +288,8 @@ export const checkoutCart = async (
 
   await recalculateCartPricing(cartRaw);
 
-  const isFreeDelivery = await Setting.get("free_delivery");
+  const isGlobalFreeDelivery = await Setting.get("free_delivery");
+  const isFreeDelivery = Boolean(isGlobalFreeDelivery) || Boolean(cartRaw.pricing.is_free_delivery);
   if (!isFreeDelivery && cartRaw.pricing.shipping_cost === 0) {
     const slab = await getShippingSlab(
       cartRaw.shipping_address.state,

@@ -7,6 +7,7 @@ import {
   addSlabSchema,
   updateSlabSchema,
   setDeliverableStatusSchema,
+  setFreeDeliveryStatusSchema,
 } from './location.validator.js';
 
 import {
@@ -15,6 +16,7 @@ import {
   getLocationById,
   updateLocation,
   setDeliverableStatus,
+  setFreeDeliveryStatus,
   eraseLocation,
   addSlab,
   removeSlab,
@@ -53,6 +55,12 @@ router.patch(
   '/:id/deliverable-status',
   zodValidate(setDeliverableStatusSchema, 'body', 'SetDeliverableStatusSchema'),
   setDeliverableStatus
+);
+
+router.patch(
+  '/:id/free-delivery-status',
+  zodValidate(setFreeDeliveryStatusSchema, 'body', 'SetFreeDeliveryStatusSchema'),
+  setFreeDeliveryStatus
 );
 
 router.delete('/:id', eraseLocation);

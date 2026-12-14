@@ -11,6 +11,7 @@ export interface ILocation extends Document {
   state: string;
   code: string;
   deliverable: boolean;
+  free_delivery: boolean;
   slabs: ITariffSlab[];
   createdAt: Date;
   updatedAt: Date;
@@ -50,6 +51,7 @@ const LocationSchema = new Schema<ILocation, ILocationModel>(
       trim: true,
     },
     deliverable: { type: Boolean, default: true },
+    free_delivery: { type: Boolean, default: false },
     slabs: {
       type: [TariffSlabSchema],
       required: true,

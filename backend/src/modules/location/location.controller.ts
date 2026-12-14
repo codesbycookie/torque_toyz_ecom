@@ -50,6 +50,13 @@ const controllers = {
     return sendResponse.updated(res, 'location', location);
   },
 
+  setFreeDeliveryStatus: async (req: Request<{ id: string }>, res: Response) => {
+    const { free_delivery } = req.body;
+    const location = await service.setFreeDeliveryStatus(req.params.id, free_delivery);
+    if (!location) return sendResponse.notFound(res, 'location');
+    return sendResponse.updated(res, 'location', location);
+  },
+
   eraseLocation: async (req: Request<{ id: string }>, res: Response) => {
     const { id } = req.params;
     const location = await service.eraseLocation(id);
@@ -93,6 +100,7 @@ export const {
   getLocationById,
   updateLocation,
   setDeliverableStatus,
+  setFreeDeliveryStatus,
   eraseLocation,
   addSlab,
   removeSlab,

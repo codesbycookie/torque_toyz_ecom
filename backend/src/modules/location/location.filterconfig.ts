@@ -3,7 +3,7 @@ import { ILocation } from '@db/models/location.model.ts';
 
 export const locationFilterConfig: FilterConfig<ILocation> = {
   searchable: ['state', 'code'],
-  filterable: ['deliverable'],
-  sortable: ['state', 'code', 'createdAt'],
+  filterable: ['deliverable', 'free_delivery'],
+  sortable: ['state', 'code', 'createdAt', 'free_delivery'],
   defaultSort: 'state',
 };

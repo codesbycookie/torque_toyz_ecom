@@ -25,6 +25,7 @@ export const Create = ({ submitFn = () => { }, closeModal = () => { } } = {}) =>
       state: "",
       code: "",
       deliverable: true,
+      free_delivery: false,
       slabs: [{ min: 0, max: 5, rate: 0 }],
     },
   });
@@ -66,6 +67,7 @@ export const Edit = ({ location, submitFn = () => { }, closeModal = () => { } } 
       state: location?.state || "",
       code: location?.code || "",
       deliverable: location?.deliverable ?? true,
+      free_delivery: location?.free_delivery ?? false,
       slabs: location?.slabs?.length
         ? location.slabs.map((s) => ({ min: s.min, max: s.max, rate: s.rate }))
         : [{ min: 0, max: 5, rate: 0 }],
@@ -152,6 +154,56 @@ export const DeliverableStatus = ({ id, status, submitFn, closeModal, exported }
               This will mark the location as <strong>deliverable</strong>.
               <br />
               Orders can be shipped here again.
+            </>
+          )}
+        </DialogDescription>
+      </DialogHeader>
+
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button variant="outline" disabled={exported?.loading?.edit}>
+            Cancel
+          </Button>
+        </DialogClose>
+
+        <Button
+          variant={status ? "destructive" : "default"}
+          onClick={submit}
+          disabled={exported?.loading?.edit}
+        >
+          {exported?.loading?.edit ? "Updating..." : actionLabel}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  );
+};
+
+export const FreeDeliveryStatus = ({ id, status, stateName, submitFn, closeModal, exported }) => {
+  const actionLabel = status ? "Disable Free Delivery" : "Enable Free Delivery";
+
+  const submit = async () => {
+    await submitFn(id, { free_delivery: !status });
+    closeModal();
+  };
+
+  return (
+    <DialogContent className="sm:max-w-[425px] pe-10">
+      <DialogHeader>
+        <DialogTitle>{actionLabel}</DialogTitle>
+        <DialogDescription>
+          {status ? (
+            <>
+              This will <strong>disable free delivery</strong> for{" "}
+              <strong>{stateName || "this location"}</strong>.
+              <br />
+              Standard tariff slab rates will apply at checkout.
+            </>
+          ) : (
+            <>
+              This will <strong>enable free delivery</strong> for{" "}
+              <strong>{stateName || "this location"}</strong>.
+              <br />
+              Customers selecting this location will get ₹0 shipping.
             </>
           )}
         </DialogDescription>

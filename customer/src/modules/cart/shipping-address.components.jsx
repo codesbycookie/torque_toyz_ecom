@@ -161,7 +161,7 @@ export function SearchableLocationSelect({
               )}
               {selectedLocation.deliverable ? (
                 <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold py-0 px-1.5 hidden sm:inline-flex">
-                  Deliverable
+                  {selectedLocation.free_delivery ? "Free Delivery" : "Deliverable"}
                 </Badge>
               ) : (
                 <Badge className="bg-destructive/10 text-destructive border border-destructive/20 text-[10px] font-bold py-0 px-1.5 hidden sm:inline-flex">
@@ -262,7 +262,7 @@ export function SearchableLocationSelect({
                   <div className="shrink-0">
                     {isDeliverable ? (
                       <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold py-0 px-1.5">
-                        Deliverable
+                        {loc.free_delivery ? "Free Delivery" : "Deliverable"}
                       </Badge>
                     ) : (
                       <Badge className="bg-destructive/10 text-destructive border border-destructive/20 text-[10px] font-bold py-0 px-1.5">
@@ -314,6 +314,7 @@ export function AddressModalDialog({
       locationId: String(loc._id),
       code: loc.code,
       deliverable: Boolean(loc.deliverable),
+      free_delivery: Boolean(loc.free_delivery),
     }));
   }, [backendLocations]);
 
@@ -739,7 +740,7 @@ export function SavedAddressCard({
               isDeliverable ? (
                 <Badge className="bg-primary/10 text-primary border border-primary/20 text-[10px] font-semibold gap-1 py-0.5 px-2">
                   <Truck className="size-3" />
-                  <span>Deliverable</span>
+                  <span>{loc?.free_delivery ? "Free Delivery" : "Deliverable"}</span>
                 </Badge>
               ) : (
                 <Badge className="bg-destructive/10 text-destructive border border-destructive/20 text-[10px] font-bold gap-1 py-0.5 px-2">
@@ -1039,7 +1040,9 @@ export function ShippingAddressManager({
                       Delivery Route Active to {selectedLoc?.state || "Destination"}
                     </p>
                     <p className="text-muted-foreground text-xs">
-                      Delivery is available for this address.
+                      {selectedLoc?.free_delivery
+                        ? "Free delivery is enabled for this destination — ₹0 shipping!"
+                        : "Delivery is available for this address."}
                     </p>
                   </div>
                 </div>
