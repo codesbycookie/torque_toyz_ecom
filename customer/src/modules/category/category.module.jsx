@@ -5,6 +5,11 @@ import { apiurls } from "@/core/api/api.urls";
 import { createEntityQueryActions } from "@/core/utils/entity.util";
 import { modals } from "./category.modals";
 
+const CATEGORY_CACHE_TTL_MS = 60 * 1000;
+let inFlightCategoryPromise = null;
+let lastCategoryFetchKey = "";
+let lastCategoryFetchTime = 0;
+
 export const useCategoryModule = () => {
   const { openModal } = useUI();
   const { categories } = apiurls;
@@ -16,11 +21,40 @@ export const useCategoryModule = () => {
     getRole: () => null,
   });
 
-  const { fetch, reset, getQuery } = createEntityQueryActions({
+  const { fetch: rawFetch, reset, getQuery } = createEntityQueryActions({
     crud,
     getQuery: () => useCategoryStore.getState().query,
     setQuery: (q) => useCategoryStore.getState().setQuery(q),
   });
+
+  const fetch = async (params = {}, options = {}) => {
+    const force = options?.force === true;
+    const key = JSON.stringify(params || {});
+    const cachedList = useCategoryStore.getState().list || [];
+    const isFresh =
+      key === lastCategoryFetchKey &&
+      Date.now() - lastCategoryFetchTime < CATEGORY_CACHE_TTL_MS;
+
+    if (!force && cachedList.length > 0 && isFresh) {
+      return cachedList;
+    }
+    if (inFlightCategoryPromise && key === lastCategoryFetchKey) {
+      return inFlightCategoryPromise;
+    }
+
+    lastCategoryFetchKey = key;
+    inFlightCategoryPromise = (async () => {
+      try {
+        const res = await rawFetch(params);
+        lastCategoryFetchTime = Date.now();
+        return res;
+      } finally {
+        inFlightCategoryPromise = null;
+      }
+    })();
+
+    return inFlightCategoryPromise;
+  };
 
   const list = useCategoryStore((s) => s.list || []);
   const current = useCategoryStore((s) => s.current);

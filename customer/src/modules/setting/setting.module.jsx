@@ -20,6 +20,10 @@ const flattenSettings = (data) => {
   return flat;
 };
 
+let inFlightSettingsPromise = null;
+let lastSettingsFetchTime = 0;
+const SETTINGS_CACHE_TTL_MS = 60 * 1000;
+
 export const useSettingModule = (exported) => {
   const { openModal } = useUI();
   const store = useSettingStore();
@@ -33,30 +37,40 @@ export const useSettingModule = (exported) => {
     getRole: () => null,
   });
 
-  const fetchPublic = async () => {
-    startLoading("getAll");
-    try {
-      let res;
-      try {
-        res = await crud.public({ __options: { toast: false, error: false } });
-      } catch {
-        res = await crud.get({ __options: { toast: false, error: false } });
-      }
-      const data = res?.data ?? res;
-
-      if (!isPlainObject(data)) {
-        return null;
-      }
-
-      const flatData = flattenSettings(data);
-      setCurrent(flatData);
-      return flatData;
-    } catch (err) {
-      console.warn("[settings] Failed to load public settings", err);
-      return null;
-    } finally {
-      stopLoading("getAll");
+  const fetchPublic = async ({ force = false } = {}) => {
+    const cached = useSettingStore.getState().current;
+    const isFresh = Date.now() - lastSettingsFetchTime < SETTINGS_CACHE_TTL_MS;
+    if (!force && cached && Object.keys(cached).length > 0 && isFresh) {
+      return cached;
     }
+    if (inFlightSettingsPromise) {
+      return inFlightSettingsPromise;
+    }
+
+    inFlightSettingsPromise = (async () => {
+      startLoading("getAll");
+      try {
+        const res = await crud.public({ __options: { toast: false, error: false } });
+        const data = res?.data ?? res;
+
+        if (!isPlainObject(data)) {
+          return null;
+        }
+
+        const flatData = flattenSettings(data);
+        setCurrent(flatData);
+        lastSettingsFetchTime = Date.now();
+        return flatData;
+      } catch (err) {
+        console.warn("[settings] Failed to load public settings", err);
+        return null;
+      } finally {
+        stopLoading("getAll");
+        inFlightSettingsPromise = null;
+      }
+    })();
+
+    return inFlightSettingsPromise;
   };
 
   const openView = (settingKey) => {
