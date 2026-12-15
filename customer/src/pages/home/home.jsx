@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { optimizeImageUrl } from "@/core/utils/image.util";
 
 const HERO_SLIDES = [
   {
@@ -171,7 +172,7 @@ export default function Home() {
           {/* Background image & multi-directional cinematic gradient blend */}
           <div className="absolute inset-0 z-0 overflow-hidden">
             <img
-              src={currentSlide.image}
+              src={optimizeImageUrl(currentSlide.image, { width: 1600 })}
               alt={currentSlide.title}
               className="w-full h-full object-cover object-center transition-transform duration-1000 scale-100"
             />
@@ -306,8 +307,9 @@ export default function Home() {
                       <div className="aspect-[4/3] rounded-lg overflow-hidden bg-muted mb-1.5 border border-border/40 flex items-center justify-center">
                         {catImage ? (
                           <img
-                            src={catImage}
+                            src={optimizeImageUrl(catImage, { width: 400 })}
                             alt={cat.name}
+                            loading="lazy"
                             className="size-full object-cover group-hover/item:scale-105 transition-transform duration-300"
                           />
                         ) : (
@@ -357,10 +359,12 @@ export default function Home() {
                 >
                   <div className="aspect-video rounded-xl bg-muted/40 overflow-hidden flex items-center justify-center border border-border/50">
                     <img
-                      src={
-                        featuredPicks[0].images?.[0] || "/cars/bmw_m4_gt3.jpg"
-                      }
+                      src={optimizeImageUrl(
+                        featuredPicks[0].images?.[0] || "/cars/bmw_m4_gt3.jpg",
+                        { width: 700 }
+                      )}
                       alt={featuredPicks[0].name}
+                      loading="lazy"
                       className="size-full object-cover group-hover/pick:scale-105 transition-transform duration-300"
                     />
                   </div>
@@ -414,8 +418,12 @@ export default function Home() {
                   >
                     <div className="aspect-square rounded-lg overflow-hidden bg-background mb-1.5 border border-border/40 flex items-center justify-center">
                       <img
-                        src={item.images?.[0] || "/cars/shelby_cobra.jpg"}
+                        src={optimizeImageUrl(
+                          item.images?.[0] || "/cars/shelby_cobra.jpg",
+                          { width: 400 }
+                        )}
                         alt={item.name}
+                        loading="lazy"
                         className="size-full object-cover group-hover/deal:scale-105 transition-transform duration-300"
                       />
                     </div>
@@ -593,8 +601,9 @@ export default function Home() {
                     >
                       {catImage ? (
                         <img
-                          src={catImage}
+                          src={optimizeImageUrl(catImage, { width: 600 })}
                           alt={cat.name}
+                          loading="lazy"
                           className="absolute inset-0 size-full object-cover group-hover:scale-108 transition-transform duration-500"
                         />
                       ) : (

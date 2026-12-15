@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApi } from "@/core/contexts/api.context";
+import { optimizeImageUrl } from "@/core/utils/image.util";
 import { toast } from "sonner";
 
 
@@ -46,7 +47,7 @@ const FALLBACK_CARS = [
   "/cars/shelby_cobra.jpg",
 ];
 
-export const resolveProductImage = (img, seedKey = 0) => {
+export const resolveProductImage = (img, seedKey = 0, options = {}) => {
   if (
     !img ||
     typeof img !== "string" ||
@@ -61,7 +62,7 @@ export const resolveProductImage = (img, seedKey = 0) => {
         : Math.abs(Number(seedKey || 0)) % FALLBACK_CARS.length;
     return FALLBACK_CARS[idx];
   }
-  return img;
+  return optimizeImageUrl(img, { width: options.width ?? 600 });
 };
 
 export async function openWhatsAppProductChat({ product, settings, home }) {
