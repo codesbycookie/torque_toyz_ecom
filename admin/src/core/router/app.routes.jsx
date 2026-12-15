@@ -1,19 +1,22 @@
 // app.routes.tsx
 
+import { Suspense, lazy } from "react";
 import { Route, Routes } from "react-router-dom";
 import Layout from "@/components/global/layout.jsx";
 import { adminRoutes } from "./routes";
-import Login from "@/pages/login/login";
-import InsiderNotFound from "@/components/global/app404";
 import ProtectedRoute from "./protected.route";
 import { getRelativePath } from "../utils/helper.utils";
 import PublicRoute from "./public.route";
-import PublicNotFound from "@/components/global/notfound";
+import AppLoader from "@/components/global/loader";
 
+const Login = lazy(() => import("@/pages/login/login"));
+const InsiderNotFound = lazy(() => import("@/components/global/app404"));
+const PublicNotFound = lazy(() => import("@/components/global/notfound"));
 
 export default function AppRoutes() {
   return (
-    <Routes>
+    <Suspense fallback={<AppLoader />}>
+      <Routes>
       <Route
         path={`/${adminRoutes.role}/*`}
         element={<Layout routes={adminRoutes.routes} logoutComponent={adminRoutes.logout} />}
@@ -38,6 +41,7 @@ export default function AppRoutes() {
 
       <Route path="/" element={<PublicRoute><Login /></PublicRoute>} />
       <Route path="*" element={<PublicNotFound />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }

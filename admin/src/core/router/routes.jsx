@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import {
   IconBoxSeam,
   IconBuildingCommunity,
@@ -10,15 +11,14 @@ import {
   IconLayoutDashboard,
 } from "@tabler/icons-react";
 
-import Dashboard from "@/pages/dashboard/dashboard";
-
-import Product from "@/pages/products/product";
-import Location from "@/pages/location/location";
-import User from "@/pages/user/user";
-import Payment from "@/pages/payment/payment";
-import Order from "@/pages/order/order";
-import Category from "@/pages/category/category";
-import Setting from "@/pages/setting/setting";
+const Dashboard = lazy(() => import("@/pages/dashboard/dashboard"));
+const Product = lazy(() => import("@/pages/products/product"));
+const Location = lazy(() => import("@/pages/location/location"));
+const User = lazy(() => import("@/pages/user/user"));
+const Payment = lazy(() => import("@/pages/payment/payment"));
+const Order = lazy(() => import("@/pages/order/order"));
+const Category = lazy(() => import("@/pages/category/category"));
+const Setting = lazy(() => import("@/pages/setting/setting"));
 
 // Login is NOT here
 export const adminRoutes = {

@@ -1,17 +1,19 @@
-import Login from "@/pages/login/login";
-import Register from "@/pages/register/register";
-import ForgotPassword from "@/pages/forgot-password/forgot-password";
-import ProductDetail from "@/pages/product-detail/product-detail";
-import Home from "@/pages/home/home";
-import Product from "@/pages/product/product";
-import Profile from "@/pages/profile/profile";
-import Wishlist from "@/pages/wishlist/wishlist";
-import Settings from "@/pages/settings/settings";
-import Cart from "@/pages/cart/cart";
-import Orders from "@/pages/orders/orders";
-import OrderTracking from "@/pages/order-tracking/order-tracking";
-import Checkout from "@/pages/checkout/checkout";
-import NotFound from "@/components/global/notfound";
+import { lazy } from "react";
+
+const Login = lazy(() => import("@/pages/login/login"));
+const Register = lazy(() => import("@/pages/register/register"));
+const ForgotPassword = lazy(() => import("@/pages/forgot-password/forgot-password"));
+const ProductDetail = lazy(() => import("@/pages/product-detail/product-detail"));
+const Home = lazy(() => import("@/pages/home/home"));
+const Product = lazy(() => import("@/pages/product/product"));
+const Profile = lazy(() => import("@/pages/profile/profile"));
+const Wishlist = lazy(() => import("@/pages/wishlist/wishlist"));
+const Settings = lazy(() => import("@/pages/settings/settings"));
+const Cart = lazy(() => import("@/pages/cart/cart"));
+const Orders = lazy(() => import("@/pages/orders/orders"));
+const OrderTracking = lazy(() => import("@/pages/order-tracking/order-tracking"));
+const Checkout = lazy(() => import("@/pages/checkout/checkout"));
+const NotFound = lazy(() => import("@/components/global/notfound"));
 
 export const appRoutes = [
   {
