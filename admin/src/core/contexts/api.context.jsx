@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useMemo, useRef } from "react";
 import { useProductModule } from "../../modules/product/product.module";
 import { useLocationModule } from "../../modules/location/location.module";
 import { useUserModule } from "@/modules/user";
@@ -19,7 +19,8 @@ export const useApi = () => {
 };
 
 export const ApiProvider = ({ children }) => {
-  const exported = {};
+  const exportedRef = useRef({});
+  const exported = exportedRef.current;
 
   const productModule = useProductModule(exported);
   const locationModule = useLocationModule(exported);
@@ -41,8 +42,23 @@ export const ApiProvider = ({ children }) => {
     dashboard: dashboardModule,
   });
 
+  const value = useMemo(
+    () => ({ ...exported }),
+    [
+      exported,
+      productModule,
+      locationModule,
+      userModule,
+      orderModule,
+      paymentModule,
+      categoryModule,
+      settingModule,
+      dashboardModule,
+    ]
+  );
+
   return (
-    <ApiContext.Provider value={{ ...exported }}>
+    <ApiContext.Provider value={value}>
       {children}
     </ApiContext.Provider>
   );

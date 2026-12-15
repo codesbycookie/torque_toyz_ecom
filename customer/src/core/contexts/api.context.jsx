@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 import { useProductModule } from "@/modules/product";
 import { useCategoryModule } from "@/modules/category";
 import { useCartModule } from "@/modules/cart";
@@ -22,7 +22,8 @@ export const useApi = () => {
 };
 
 export const ApiProvider = ({ children }) => {
-  const exported = {};
+  const exportedRef = useRef({});
+  const exported = exportedRef.current;
 
   const productModule = useProductModule(exported);
   const categoryModule = useCategoryModule(exported);
@@ -63,22 +64,37 @@ export const ApiProvider = ({ children }) => {
     settings: settingModule,
   });
 
+  const value = useMemo(
+    () => ({
+      ...exported,
+      productModule,
+      categoryModule,
+      cartModule,
+      wishlistModule,
+      orderModule,
+      userModule,
+      paymentModule,
+      locationModule,
+      settingModule,
+      homeModule,
+    }),
+    [
+      exported,
+      productModule,
+      categoryModule,
+      cartModule,
+      wishlistModule,
+      orderModule,
+      userModule,
+      paymentModule,
+      locationModule,
+      settingModule,
+      homeModule,
+    ]
+  );
+
   return (
-    <ApiContext.Provider
-      value={{
-        ...exported,
-        productModule,
-        categoryModule,
-        cartModule,
-        wishlistModule,
-        orderModule,
-        userModule,
-        paymentModule,
-        locationModule,
-        settingModule,
-        homeModule,
-      }}
-    >
+    <ApiContext.Provider value={value}>
       {children}
     </ApiContext.Provider>
   );
