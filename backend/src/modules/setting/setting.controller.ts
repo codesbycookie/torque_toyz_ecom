@@ -13,6 +13,11 @@ const controllers = {
 
     getSettingsGrouped: async (req: Request, res: Response) => {
         const grouped = await service.getSettingsGrouped();
+        if (req.path === '/public') {
+            res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=60');
+        } else {
+            res.setHeader('Cache-Control', 'private, no-cache');
+        }
         return sendResponse.fetched(res, 'settings', grouped);
     },
 

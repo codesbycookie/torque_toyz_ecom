@@ -5,17 +5,23 @@ import { CreateCategoryPayload, UpdateCategoryPayload } from '@typings/category.
 import sendResponse from '@core/constants/responsewrapper.constant.ts';
 import { buildQuery } from '@core/constants/querybuilder.constant.ts';
 import { wrapControllers } from '@core/constants/wrapcontroller.constant.ts';
-import { AccessRequest } from '@core/middlewares/access.middleware.ts';
+import { AccessRequest, isAdminRole } from '@core/middlewares/access.middleware.ts';
+import { appCache, CACHE_KEYS } from '@core/utils/cache.util.ts';
 
 const controllers = {
   createCategory: async (req: Request<{}, {}, CreateCategoryPayload>, res: Response) => {
     const category = await service.createCategory(req.body);
+    appCache.del(CACHE_KEYS.homePublic);
     return sendResponse.created(res, 'Category', category);
   },
 
   getAllCategories: async (req: AccessRequest, res: Response) => {
     const queries = buildQuery(req);
     const result = await service.getAllCategories(queries, req.user?.role);
+    res.setHeader(
+      'Cache-Control',
+      isAdminRole(req.user?.role) ? 'private, no-cache' : 'public, max-age=120, stale-while-revalidate=60'
+    );
     return sendResponse.paginated(res, 'category', result);
   },
 
@@ -23,6 +29,7 @@ const controllers = {
     const { id } = req.params;
     const category = await service.getCategoryById(id);
     if (!category) return sendResponse.notFound(res, 'category');
+    res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=60');
     return sendResponse.fetched(res, 'category', category);
   },
 
@@ -30,6 +37,7 @@ const controllers = {
     const { slug } = req.params;
     const category = await service.getCategoryBySlug(slug);
     if (!category) return sendResponse.notFound(res, 'category');
+    res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=60');
     return sendResponse.fetched(res, 'category', category);
   },
 
@@ -37,6 +45,7 @@ const controllers = {
     const { id } = req.params;
     const category = await service.updateCategory(id, req.body);
     if (!category) return sendResponse.notFound(res, 'category');
+    appCache.del(CACHE_KEYS.homePublic);
     return sendResponse.updated(res, 'category', category);
   },
 
@@ -45,6 +54,7 @@ const controllers = {
     const { active } = req.body;
     const category = await service.setCategoryActiveStatus(id, active);
     if (!category) return sendResponse.notFound(res, 'category');
+    appCache.del(CACHE_KEYS.homePublic);
     return sendResponse.updated(res, 'category', category);
   },
 
@@ -52,6 +62,7 @@ const controllers = {
     const { id } = req.params;
     const category = await service.deleteCategory(id);
     if (!category) return sendResponse.notFound(res, 'category');
+    appCache.del(CACHE_KEYS.homePublic);
     return sendResponse.deleted(res, 'category');
   },
 
@@ -59,6 +70,7 @@ const controllers = {
     const { id } = req.params;
     const category = await service.retrieveCategory(id);
     if (!category) return sendResponse.notFound(res, 'category');
+    appCache.del(CACHE_KEYS.homePublic);
     return sendResponse.updated(res, 'category', category);
   },
 
@@ -66,6 +78,7 @@ const controllers = {
     const { id } = req.params;
     const category = await service.eraseCategory(id);
     if (!category) return sendResponse.notFound(res, 'category');
+    appCache.del(CACHE_KEYS.homePublic);
     return sendResponse.deleted(res, 'category');
   },
 };

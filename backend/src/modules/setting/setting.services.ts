@@ -1,4 +1,5 @@
 import Setting from '@db/models/setting.model.ts';
+import { appCache, CACHE_KEYS, CACHE_TTL } from '@core/utils/cache.util.ts';
 
 // The admin Settings page renders sections — group settings by prefix
 // so the frontend can build "Business Info" / "Orders" / "Site" tabs
@@ -17,17 +18,19 @@ export const getAllSettings = async () => {
 };
 
 export const getSettingsGrouped = async () => {
-    const all = await Setting.find();
-    const map = new Map(all.map((s) => [s.key, s]));
+    return appCache.getOrSet(CACHE_KEYS.settingsGrouped, CACHE_TTL.SETTINGS_MS, async () => {
+        const all = await Setting.find().lean();
+        const map = new Map(all.map((s) => [s.key, s]));
 
-    const grouped: Record<string, Record<string, any>> = {};
-    for (const [section, keys] of Object.entries(SECTIONS)) {
-        grouped[section] = {};
-        for (const key of keys) {
-            grouped[section][key] = map.get(key)?.value ?? null;
+        const grouped: Record<string, Record<string, any>> = {};
+        for (const [section, keys] of Object.entries(SECTIONS)) {
+            grouped[section] = {};
+            for (const key of keys) {
+                grouped[section][key] = map.get(key)?.value ?? null;
+            }
         }
-    }
-    return grouped;
+        return grouped;
+    });
 };
 
 export const updateSetting = async (key: string, value: any) => {
