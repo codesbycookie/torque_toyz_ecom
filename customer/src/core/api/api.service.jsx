@@ -21,6 +21,16 @@ const inFlightRequests = new Map();
 
 const getCacheRule = (url = '') => CACHE_RULES.find((r) => r.test(url)) || null;
 
+let isAuthenticatedCacheKey = false;
+
+export const setClientAuthState = (authenticated) => {
+  const next = Boolean(authenticated);
+  if (next !== isAuthenticatedCacheKey) {
+    isAuthenticatedCacheKey = next;
+    clearClientCache('/home');
+  }
+};
+
 const buildCacheKey = (url, params, authScoped) => {
   const sortedParams =
     params && typeof params === 'object'
@@ -33,10 +43,7 @@ const buildCacheKey = (url, params, authScoped) => {
             }, {})
         )
       : '';
-  const authPart =
-    authScoped && typeof window !== 'undefined'
-      ? `|auth:${localStorage.getItem('access_token') ? '1' : '0'}`
-      : '';
+  const authPart = authScoped ? `|auth:${isAuthenticatedCacheKey ? '1' : '0'}` : '';
   return `${url}?${sortedParams}${authPart}`;
 };
 
@@ -50,16 +57,7 @@ export const clearClientCache = (prefix) => {
   }
 };
 
-api.interceptors.request.use((config) => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('access_token');
-    if (token) {
-      config.headers = config.headers || {};
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
-  return config;
-});
+// Authentication relies strictly on httpOnly cookies via withCredentials: true
 
 let isLoggingOut = false;
 let isRateLimitToasting = false;

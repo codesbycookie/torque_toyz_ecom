@@ -304,7 +304,7 @@ export default function OrderTracking() {
     !isCancelled;
 
   // Delivery Partner URL & Tracking ID from model or alternate shipment fields
-  const deliveryPartnerUrl =
+  const rawDeliveryPartnerUrl =
     orderDetails.delivery_partner_url ||
     orderDetails.tracking_url ||
     orderDetails.trackingUrl ||
@@ -312,6 +312,19 @@ export default function OrderTracking() {
     orderDetails.courier_url ||
     orderDetails.shipment?.tracking_url ||
     "";
+
+  const deliveryPartnerUrl = (() => {
+    if (!rawDeliveryPartnerUrl || typeof rawDeliveryPartnerUrl !== "string") return "";
+    try {
+      const parsed = new URL(rawDeliveryPartnerUrl.trim());
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.href;
+      }
+      return "";
+    } catch {
+      return "";
+    }
+  })();
   const trackingId =
     orderDetails.tracking_id ||
     orderDetails.trackingId ||

@@ -7,16 +7,7 @@ const api = axios.create({
   withCredentials: true,
 });
 
-api.interceptors.request.use((config) => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('access_token');
-    if (token) {
-      config.headers = config.headers || {};
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
-  return config;
-});
+// Authentication relies strictly on httpOnly cookies via withCredentials: true
 
 let isLoggingOut = false;
 let isRateLimitToasting = false;

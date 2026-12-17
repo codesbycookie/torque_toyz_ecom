@@ -9,7 +9,7 @@ import {
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiurls } from "../api/api.urls";
 import { createCrud } from "../factory/entity.crud";
-import { setupInterceptors, resetLogoutState } from "../api/api.service";
+import { setupInterceptors, resetLogoutState, setClientAuthState } from "../api/api.service";
 import { flushSync } from "react-dom";
 import { uiRef } from "../bridge/ui.ref";
 import { toast } from "sonner";
@@ -124,10 +124,7 @@ export const AuthProvider = ({ children }) => {
       const res = await crud.login(data, { __options: { toast: false } });
       if (!res) return;
 
-      if (res?.token) {
-        localStorage.setItem("access_token", res.token);
-      }
-
+      setClientAuthState(true);
       const me = await crud.me({ __options: { toast: false, silent: true } });
 
       flushSync(() => {
@@ -152,10 +149,7 @@ export const AuthProvider = ({ children }) => {
       const res = await crud.register(data, { __options: { toast: false } });
       if (!res) return;
 
-      if (res?.token) {
-        localStorage.setItem("access_token", res.token);
-      }
-
+      setClientAuthState(true);
       const me = await crud.me({ __options: { toast: false, silent: true } });
 
       flushSync(() => {
@@ -174,12 +168,11 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     try {
-      localStorage.removeItem("access_token");
       await crud.logout();
     } catch {
       toast.error("Error during logout");
     } finally {
-      localStorage.removeItem("access_token");
+      setClientAuthState(false);
     }
 
     uiRef.clearModals?.();

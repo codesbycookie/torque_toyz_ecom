@@ -16,7 +16,6 @@ export default function App() {
   useEffect(() => {
     try {
       const allowedKeys = new Set([
-        "access_token",
         "theme",
         "torque_announcement_dismissed_until",
         "torque_announcement_dismissed_text",

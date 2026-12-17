@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { useUI } from "@/core/contexts/ui.context";
+import { useAuth } from "@/core/contexts/auth.context";
 import { useCartStore } from "./cart.store";
 import { createCrud } from "@/core/factory/entity.crud";
 import { apiurls } from "@/core/api/api.urls";
@@ -14,6 +15,7 @@ import {
 
 export const useCartModule = (exported) => {
   const { openModal } = useUI();
+  const { user } = useAuth();
   const { cart: cartUrls } = apiurls;
 
   // Initialize Crud Factory for Cart
@@ -57,8 +59,7 @@ export const useCartModule = (exported) => {
 
   // ─── Core Cart API Operations Delegated Directly to Crud Factory ──────────
   const fetchCart = () => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-    if (!token) {
+    if (!user) {
       useCartStore.getState().set({ items: [], pricing: { subtotal: 0, tax: 0, platform_fee: 0, total_weight: 0, shipping_cost: 0, total: 0 } });
       return Promise.resolve(null);
     }
@@ -66,8 +67,7 @@ export const useCartModule = (exported) => {
   };
 
   const addToCart = async (product, quantity = 1) => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-    if (!token) {
+    if (!user) {
       toast.error("Please log in to add items to your cart");
       return null;
     }
