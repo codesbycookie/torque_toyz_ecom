@@ -1,24 +1,14 @@
-import { Router, raw } from 'express';
+import { Router } from 'express';
 import { authMiddleware } from '@core/middlewares/auth.middleware.ts';
 import { requireAdmin } from '@core/middlewares/access.middleware.ts';
 import { zodValidate } from '@core/middlewares/zod.validator.js';
 import { createPaymentOrderSchema, refundPaymentSchema, verifyPaymentSchema } from './payment.validator.js';
-import { getAllPayments, createPaymentOrder, verifyPayment, refundPayment } from './payment.controller.js';
+import { getAllPayments, createPaymentOrder, verifyPayment, refundPayment, handleWebhook } from './payment.controller.js';
 
 const router = Router();
 
-// Webhook must come BEFORE any express.json() body parser touches this route,
-// and needs the raw buffer (not parsed JSON) to verify the HMAC signature.
-// Mount this with express.raw() so req.body is a Buffer, then attach it as rawBody.
-// router.post(
-//   '/webhook',
-//   raw({ type: 'application/json' }),
-//   (req, res, next) => {
-//     (req as any).rawBody = req.body;
-//     next();
-//   },
-//   handleWebhook
-// );
+// Razorpay webhook authenticates via HMAC x-razorpay-signature on req.rawBody
+router.post('/webhook', handleWebhook);
 
 router.use(authMiddleware);
 

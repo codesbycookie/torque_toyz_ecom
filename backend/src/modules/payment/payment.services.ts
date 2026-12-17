@@ -7,6 +7,14 @@ import { dynamicFilter } from '@core/constants/dynamicfilter.constant.ts';
 import { isAdminRole } from '@core/middlewares/access.middleware.ts';
 import { paymentFilterConfig } from './payment.filterconfig.ts';
 
+export function timingSafeEqualHex(expectedHex: string, receivedHex: string): boolean {
+  if (!expectedHex || !receivedHex) return false;
+  const expectedBuf = Buffer.from(expectedHex, 'utf8');
+  const receivedBuf = Buffer.from(receivedHex, 'utf8');
+  if (expectedBuf.length !== receivedBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, receivedBuf);
+}
+
 export const createPaymentOrder = async (
   orderId: string,
   requester?: { id?: string; role?: string }
@@ -147,7 +155,7 @@ export const verifyPayment = async (
     .update(`${razorpay_order_id}|${razorpay_payment_id}`)
     .digest('hex');
 
-  const isValid = expectedSignature === razorpay_signature;
+  const isValid = timingSafeEqualHex(expectedSignature, razorpay_signature);
 
   if (!isValid) {
     payment.status = 'failed';
@@ -254,50 +262,55 @@ export const refundPayment = async (orderId: string, reason?: string) => {
 // Called by the webhook — same signature check, different HMAC key
 // (webhook secret, not the API key secret), and idempotent since
 // Razorpay can retry webhook delivery.
-// export const handleWebhookEvent = async (event: string, payload: any) => {
-//   if (event === 'payment.captured') {
-//     const razorpayPaymentId = payload.payment.entity.id;
-//     const razorpayOrderId = payload.payment.entity.order_id;
+export const handleWebhookEvent = async (event: string, payload: any) => {
+  if (event === 'payment.captured') {
+    const razorpayPaymentId = payload?.payment?.entity?.id;
+    const razorpayOrderId = payload?.payment?.entity?.order_id;
+    if (!razorpayOrderId || !razorpayPaymentId) return;
 
-//     const payment = await Payment.findByRazorpayOrderId(razorpayOrderId);
-//     if (!payment) return; // unknown order, ignore silently
+    const payment = await Payment.findByRazorpayOrderId(razorpayOrderId);
+    if (!payment) return; // unknown order, ignore silently
 
-//     if (payment.status === 'paid') return; // already processed, idempotent no-op
+    if (payment.status === 'paid') return; // already processed, idempotent no-op
 
-//     payment.razorpay_payment_id = razorpayPaymentId;
-//     payment.status = 'paid';
-//     await payment.save();
+    payment.razorpay_payment_id = razorpayPaymentId;
+    payment.status = 'paid';
+    await payment.save();
 
-//     await Order.updateStatus(payment.order, 'confirmed', 'Payment confirmed via webhook');
-//     await Order.findByIdAndUpdate(payment.order, {
-//       $set: { 'payment.status': 'paid', 'payment.transaction_id': razorpayPaymentId },
-//     });
-//   }
+    await Order.updateStatus(payment.order, 'confirmed', 'Payment confirmed via webhook');
+    await Order.findByIdAndUpdate(payment.order, {
+      $set: { 'payment.status': 'paid', 'payment.transaction_id': razorpayPaymentId },
+    });
+  }
 
-//   if (event === 'payment.failed') {
-//     const razorpayOrderId = payload.payment.entity.order_id;
-//     const payment = await Payment.findByRazorpayOrderId(razorpayOrderId);
-//     if (!payment) return;
+  if (event === 'payment.failed') {
+    const razorpayOrderId = payload?.payment?.entity?.order_id;
+    if (!razorpayOrderId) return;
 
-//     payment.status = 'failed';
-//     payment.failure_reason = payload.payment.entity.error_description ?? 'Payment failed';
-//     await payment.save();
+    const payment = await Payment.findByRazorpayOrderId(razorpayOrderId);
+    if (!payment || payment.status === 'paid') return;
 
-//     await Order.findByIdAndUpdate(payment.order, {
-//       $set: { 'payment.status': 'failed' },
-//     });
-//   }
+    payment.status = 'failed';
+    payment.failure_reason = payload?.payment?.entity?.error_description ?? 'Payment failed';
+    await payment.save();
 
-//   if (event === 'refund.processed') {
-//     const razorpayPaymentId = payload.refund.entity.payment_id;
-//     const payment = await Payment.findOne({ razorpay_payment_id: razorpayPaymentId });
-//     if (!payment) return;
+    await Order.findByIdAndUpdate(payment.order, {
+      $set: { 'payment.status': 'failed' },
+    });
+  }
 
-//     payment.status = 'refunded';
-//     await payment.save();
+  if (event === 'refund.processed') {
+    const razorpayPaymentId = payload?.refund?.entity?.payment_id;
+    if (!razorpayPaymentId) return;
 
-//     await Order.findByIdAndUpdate(payment.order, {
-//       $set: { 'payment.status': 'refunded' },
-//     });
-//   }
-// };
+    const payment = await Payment.findOne({ razorpay_payment_id: razorpayPaymentId });
+    if (!payment) return;
+
+    payment.status = 'refunded';
+    await payment.save();
+
+    await Order.findByIdAndUpdate(payment.order, {
+      $set: { 'payment.status': 'refunded' },
+    });
+  }
+};
