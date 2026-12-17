@@ -11,6 +11,7 @@ import {
 
 import { authMiddleware } from '@core/middlewares/auth.middleware.ts';
 import { accessControl, requireAdmin } from '@core/middlewares/access.middleware.ts';
+import { authLimiter } from '@core/middlewares/ratelimit.middleware.ts';
 import { zodValidate } from '@core/middlewares/zod.validator.ts';
 
 import {
@@ -25,18 +26,21 @@ const router = Router();
 
 router.post(
   '/login',
+  authLimiter,
   zodValidate(loginSchema, 'body', 'LoginSchema'),
   loginUser
 );
 
 router.post(
   '/register',
+  authLimiter,
   zodValidate(registerSchema, 'body', 'RegisterSchema'),
   registerUser
 );
 
 router.post(
   '/reset-password',
+  authLimiter,
   zodValidate(resetPasswordSchema, 'body', 'ResetPasswordSchema'),
   resetPassword
 );

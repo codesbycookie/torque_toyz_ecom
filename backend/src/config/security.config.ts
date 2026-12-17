@@ -6,6 +6,7 @@ import mongoSanitize from 'express-mongo-sanitize';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import { ENVCONFIG } from '@config/env.config.ts';
+import { generalApiLimiter } from '@core/middlewares/ratelimit.middleware.ts';
 
 export const applySecurityMiddlewares = (app: Express) => {
   console.log('🛡️ Applying security middlewares...');
@@ -78,6 +79,9 @@ export const applySecurityMiddlewares = (app: Express) => {
 
   app.use(compression());
   console.log('✅ Response compression enabled');
+
+  app.use('/api/v1', generalApiLimiter);
+  console.log('✅ API rate limiting enabled');
 
   console.log('🟢 Security middleware setup complete\n');
 };

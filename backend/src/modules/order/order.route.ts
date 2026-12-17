@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authMiddleware } from "@core/middlewares/auth.middleware.ts";
 import { requireAdmin } from "@core/middlewares/access.middleware.ts";
+import { orderPaymentLimiter, invoiceLimiter } from "@core/middlewares/ratelimit.middleware.ts";
 import { zodValidate } from "@core/middlewares/zod.validator.js";
 import {
   createOrderSchema,
@@ -28,6 +29,7 @@ router.use(authMiddleware);
 
 router.post(
   "/",
+  orderPaymentLimiter,
   zodValidate(createOrderSchema, "body", "CreateOrderSchema"),
   createOrder,
 );
@@ -37,7 +39,7 @@ router.get("/", requireAdmin, getAllOrders);
 router.get("/my-orders", getMyOrders);
 router.get("/mine", getMyOrders);
 
-router.get("/:id/invoice", downloadOrderInvoice);
+router.get("/:id/invoice", invoiceLimiter, downloadOrderInvoice);
 router.get("/:id", getOrderById);
 
 router.patch(

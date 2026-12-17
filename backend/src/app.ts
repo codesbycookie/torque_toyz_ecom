@@ -9,6 +9,9 @@ import { unallocatedHandler } from '@core/middlewares/unallocated.middleware.ts'
 
 const app: Express = express();
 
+// Trust first reverse proxy (Render, Railway, Nginx, Cloudflare) for accurate req.ip rate limiting
+app.set('trust proxy', 1);
+
 app.get('/', (req: Request, res: Response) => {
   res.send('Torque Toyz Ecom API is running smoothly 🔐');
 });
