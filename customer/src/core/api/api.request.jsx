@@ -12,7 +12,7 @@ export const apiRequest = async (methodOrConfig, url, options = {}) => {
     finalOptions = methodOrConfig;
   }
 
-  const { data, params, headers } = finalOptions;
+  const { data, params, headers, signal } = finalOptions;
   if (!method || typeof method !== "string") {
     throw new Error(`Invalid method provided to apiRequest: ${method}`);
   }
@@ -20,17 +20,17 @@ export const apiRequest = async (methodOrConfig, url, options = {}) => {
 
   switch (lower) {
     case "get":
-      return await getRequest(finalUrl, params, headers);
+      return await getRequest(finalUrl, params, headers, signal);
     case "post":
-      return await postRequest(finalUrl, data, headers);
+      return await postRequest(finalUrl, data, headers, signal);
     case "put":
-      return await putRequest(finalUrl, data, headers);
+      return await putRequest(finalUrl, data, headers, signal);
     case "patch":
-      return await patchRequest(finalUrl, data, headers); 
+      return await patchRequest(finalUrl, data, headers, signal); 
     case "delete":
-      return await deleteRequest(finalUrl, params, headers);
+      return await deleteRequest(finalUrl, params, headers, signal);
     case "download":
-      return await downloadFile(finalUrl, params, headers)
+      return await downloadFile(finalUrl, params, headers, signal);
     default:
       throw new Error(`Unsupported method: ${method}`);
   }

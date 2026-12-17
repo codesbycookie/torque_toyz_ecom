@@ -28,7 +28,7 @@ export default function HealthCheck() {
       isCheckingRef.current = true;
       setChecking(true);
       const baseUrl =
-        import.meta.env.VITE_BASE_URL || "http://192.168.29.100:3000/api/v1";
+        import.meta.env.VITE_BASE_URL || "http://localhost:3000/api/v1";
 
       const res = await axios.get(`${baseUrl}/health`, { timeout: 4000 });
 

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { toast } from 'sonner';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_BASE_URL || 'http://localhost:3000/api/v1',
@@ -18,6 +19,7 @@ api.interceptors.request.use((config) => {
 });
 
 let isLoggingOut = false;
+let isRateLimitToasting = false;
 
 export const resetLogoutState = () => {
   isLoggingOut = false;
@@ -27,6 +29,25 @@ export const setupInterceptors = (onUnauthorized) => {
   api.interceptors.response.use(
     (res) => res,
     (error) => {
+      if (error?.code === 'ERR_CANCELED' || axios.isCancel?.(error)) {
+        return Promise.reject(error);
+      }
+
+      if (error.response?.status === 429) {
+        error.__rateLimitHandled = true;
+        if (!isRateLimitToasting) {
+          isRateLimitToasting = true;
+          const retryMsg =
+            error.response?.data?.message ||
+            'Too many requests. Please wait a moment and try again.';
+          toast.warning(retryMsg);
+          setTimeout(() => {
+            isRateLimitToasting = false;
+          }, 3000);
+        }
+        return Promise.reject(error);
+      }
+
       if (error.response?.status === 401) {
         const url = error.config?.url || '';
         const isAuthCheck = url.includes('/auth/me') || url.includes('/auths/me');
@@ -54,35 +75,37 @@ export const setupInterceptors = (onUnauthorized) => {
   );
 };
 
-export const getRequest = async (url, params = {}, headers = {}) => {
-  const response = await api.get(url, { params, headers });
+export const getRequest = async (url, params = {}, headers = {}, signal) => {
+  const response = await api.get(url, { params, headers, signal });
   return response.data;
 };
 
-export const postRequest = async (url, data = {}, headers = {}) => {
-  const response = await api.post(url, data, { headers });
+export const postRequest = async (url, data = {}, headers = {}, signal) => {
+  const response = await api.post(url, data, { headers, signal });
   return response.data;
 };
 
-export const putRequest = async (url, data = {}, headers = {}) => {
-  const response = await api.put(url, data, { headers });
+export const putRequest = async (url, data = {}, headers = {}, signal) => {
+  const response = await api.put(url, data, { headers, signal });
   return response.data;
 };
 
-export const patchRequest = async (url, data = {}, headers = {}) => {
-  const response = await api.patch(url, data, { headers });
+export const patchRequest = async (url, data = {}, headers = {}, signal) => {
+  const response = await api.patch(url, data, { headers, signal });
   return response.data;
 };
 
-export const deleteRequest = async (url, params = {}, headers = {}) => {
-  const response = await api.delete(url, { params, headers });
+export const deleteRequest = async (url, params = {}, headers = {}, signal) => {
+  const response = await api.delete(url, { params, headers, signal });
   return response.data;
 };
 
-export const downloadFile = async (url, params) => {
+export const downloadFile = async (url, params, headers = {}, signal) => {
   let filename = 'download';
   const response = await api.get(url, {
     responseType: 'blob',
+    headers,
+    signal,
     params: {...params, _t: Date.now()}, 
     validateStatus: null,
   });

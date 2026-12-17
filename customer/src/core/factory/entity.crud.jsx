@@ -51,6 +51,7 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
 
 
   const loadingCounts = {};
+  const abortControllers = {};
 
   const beginLoading = (key) => {
     loadingCounts[key] = (loadingCounts[key] || 0) + 1;
@@ -141,6 +142,15 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
           options.params = args[0];
         }
 
+        if (callOptions.signal) {
+          options.signal = callOptions.signal;
+        } else if (key === 'getAll') {
+          abortControllers[key]?.abort();
+          const controller = new AbortController();
+          abortControllers[key] = controller;
+          options.signal = controller.signal;
+        }
+
         const res = await apiRequest(method, finalUrl, options);
 
 
@@ -225,9 +235,13 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
 
         return data;
       } catch (err) {
+        if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError' || err?.name === 'AbortError') {
+          return undefined;
+        }
         const isAuthError = err?.response?.status === 401 || err?.response?.status === 403;
         const isWishlistGet = entity?.toLowerCase() === 'wishlist' && key === 'get';
         const shouldToast =
+          !err?.__rateLimitHandled &&
           callOptions.error !== false &&
           callOptions.toast !== false &&
           !callOptions.silent &&
