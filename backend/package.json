@@ -14,6 +14,7 @@
     "fast": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "seed": "npx tsx src/scripts/seed.ts",
+    "seed:admin": "npx tsx src/scripts/seed-admin.ts",
     "dump": "npx tsx src/scripts/dump.ts",
     "seed:products": "npx tsx src/scripts/seed-products.ts"
   },
