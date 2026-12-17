@@ -2,6 +2,13 @@ import mongoose, { Model, Document, PipelineStage, Types } from "mongoose";
 import { analyzeSchemaPaths } from "@utils/schemaanalyzer.util.ts";
 import { castObjectIds } from "@core/utils/parseid.util.ts";
 
+const MAX_SEARCH_LENGTH = 100;
+const MAX_FULL_FETCH_LIMIT = 200;
+
+export function escapeRegex(input: string): string {
+  return input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export interface SearchableRefConfig {
   field: string; // local field holding the ObjectId, e.g. 'branch'
   ref: string; // model name registered with mongoose, e.g. 'Branch'
@@ -125,7 +132,8 @@ export async function dynamicFilter<T extends Document>(
     queryParams.search &&
     (searchable.length > 0 || searchableRefs.length > 0)
   ) {
-    const r = new RegExp(queryParams.search.trim(), "i");
+    const rawSearch = String(queryParams.search).trim().slice(0, MAX_SEARCH_LENGTH);
+    const r = new RegExp(escapeRegex(rawSearch), "i");
     const orConditions: Record<string, any>[] = searchable.map((f) => ({
       [f]: { $regex: r },
     }));
@@ -161,7 +169,7 @@ export async function dynamicFilter<T extends Document>(
 
   const page = isFullFetch ? 1 : Math.max(1, Number(queryParams.page) || 1);
   const limit = isFullFetch
-    ? 0
+    ? MAX_FULL_FETCH_LIMIT
     : Math.min(100, Math.max(1, Number(queryParams.limit) || 10));
 
   const sortField = Object.keys(sort)[0];
@@ -281,7 +289,7 @@ export async function dynamicFilter<T extends Document>(
   let total: number;
 
   if (isFullFetch) {
-    data = await model.aggregate(pipeline);
+    data = await model.aggregate([...pipeline, { $limit: MAX_FULL_FETCH_LIMIT }]);
     total = data.length;
   } else {
     const [result] = await model.aggregate([

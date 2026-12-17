@@ -47,8 +47,12 @@ export async function filterPipeline<T extends Document>(
   const match: Record<string, any> = {};
 
   if (queryParams.search && searchable.length > 0) {
-    const regex = new RegExp(String(queryParams.search).trim(), 'i');
-    match.$or = searchable.map((f) => ({ [f]: { $regex: regex } }));
+    const rawSearch = String(queryParams.search).trim().slice(0, 100);
+    if (rawSearch.length > 0) {
+      const escaped = rawSearch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      match.$or = searchable.map((f) => ({ [f]: { $regex: regex } }));
+    }
   }
 
   for (const field of filterable) {
@@ -145,29 +149,27 @@ export async function filterPipeline<T extends Document>(
     }
   }
 
+  const MAX_FULL_FETCH_LIMIT = 200;
   const isFullFetch = queryParams.full === 'true' || queryParams.full === true;
   const page = isFullFetch ? 1 : Math.max(1, Number(queryParams.page) || 1);
-  const limit = isFullFetch ? 0 : Math.min(100, Math.max(1, Number(queryParams.limit) || 10));
+  const limit = isFullFetch
+    ? MAX_FULL_FETCH_LIMIT
+    : Math.min(100, Math.max(1, Number(queryParams.limit) || 10));
 
   let data: T[] = [];
   let total = 0;
 
-  if (isFullFetch) {
-    data = await model.aggregate(pipeline);
-    total = data.length;
-  } else {
-    const [result] = await model.aggregate([
-      ...pipeline,
-      {
-        $facet: {
-          data: [{ $skip: (page - 1) * limit }, { $limit: limit }],
-          total: [{ $count: 'count' }],
-        },
+  const [result] = await model.aggregate([
+    ...pipeline,
+    {
+      $facet: {
+        data: [{ $skip: (page - 1) * limit }, { $limit: limit }],
+        total: [{ $count: 'count' }],
       },
-    ]);
-    data = result?.data ?? [];
-    total = result?.total?.[0]?.count ?? 0;
-  }
+    },
+  ]);
+  data = result?.data ?? [];
+  total = result?.total?.[0]?.count ?? 0;
 
   const pages = limit === 0 ? 1 : Math.ceil(total / limit);
 

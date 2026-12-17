@@ -204,9 +204,11 @@ export const resolveLocationObjectId = async (stateVal: any): Promise<Types.Obje
     return new Types.ObjectId(str);
   }
 
+  const escapedState = str.slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
   // Lookup by exact state name
   const loc = await Location.findOne({
-    state: { $regex: new RegExp(`^${str}$`, "i") },
+    state: { $regex: new RegExp(`^${escapedState}$`, "i") },
   });
   if (loc) {
     return loc._id as Types.ObjectId;
@@ -214,7 +216,7 @@ export const resolveLocationObjectId = async (stateVal: any): Promise<Types.Obje
 
   // Lookup by state prefix
   const locPrefix = await Location.findOne({
-    state: { $regex: new RegExp(`^${str}`, "i") },
+    state: { $regex: new RegExp(`^${escapedState}`, "i") },
   });
   if (locPrefix) {
     return locPrefix._id as Types.ObjectId;
