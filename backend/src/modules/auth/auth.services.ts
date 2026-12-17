@@ -139,11 +139,12 @@ export const resetPassword = async (data: {
   });
   if (!user) throw new ApiError(404, 'No account found with this email address');
 
-  // Verify that a valid password_reset OTP exists
+  // Verify that a valid, non-expired password_reset OTP exists
   const verifiedOtp = await Otp.findOne({
     identifier: email.toLowerCase().trim(),
     purpose: 'password_reset',
     verified: true,
+    expiresAt: { $gt: new Date() },
   }).sort({ updatedAt: -1 });
 
   if (!verifiedOtp && code) {

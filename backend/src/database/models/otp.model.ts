@@ -95,7 +95,11 @@ OtpSchema.statics.verify = async function (
   if (otp.expiresAt < new Date()) return false;
   if (otp.attempts >= MAX_ATTEMPTS) return false;
 
-  const isMatch = otp.code === hashCode(code);
+  const expectedBuf = Buffer.from(otp.code, "utf8");
+  const receivedBuf = Buffer.from(hashCode(code), "utf8");
+  const isMatch =
+    expectedBuf.length === receivedBuf.length &&
+    crypto.timingSafeEqual(expectedBuf, receivedBuf);
 
   if (!isMatch) {
     otp.attempts += 1;

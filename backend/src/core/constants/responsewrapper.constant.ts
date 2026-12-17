@@ -138,16 +138,16 @@ const sendResponse = {
     parsed.status ??
     500;
 
+  const isProdInternalError = process.env.NODE_ENV === 'production' && statusCode >= 500;
+
   return res.status(statusCode).json({
     success: false,
-    message:
-      err?.message ??
-      parsed.message ??
-      `Error processing ${model}`,
-    code:
-      err?.code ??
-      parsed.code ??
-      'UNKNOWN_ERROR',
+    message: isProdInternalError
+      ? 'Internal server error'
+      : (err?.message ?? parsed.message ?? `Error processing ${model}`),
+    code: isProdInternalError
+      ? 'INTERNAL_SERVER_ERROR'
+      : (err?.code ?? parsed.code ?? 'UNKNOWN_ERROR'),
     timestamp: new Date().toISOString(),
   });
 },

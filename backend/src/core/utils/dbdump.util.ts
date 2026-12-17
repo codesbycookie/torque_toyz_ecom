@@ -23,6 +23,16 @@ export const streamDatabaseDump = (res: Response, mongoUri: string, filename: st
     // Run mongodump to output into the temp directory
     const dumpProcess = spawn('mongodump', ['--uri', mongoUri, '--out', tempDir]);
 
+    dumpProcess.on('error', (err) => {
+        console.error('Failed to spawn mongodump:', err);
+        if (fs.existsSync(tempDir)) {
+            fs.rmSync(tempDir, { recursive: true, force: true });
+        }
+        if (!res.headersSent) {
+            res.status(500).json({ success: false, message: 'Database dump utility is unavailable' });
+        }
+    });
+
     dumpProcess.on('close', (code) => {
         if (code === 0) {
             // Mongodump finished successfully, stream as zip

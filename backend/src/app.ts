@@ -31,6 +31,7 @@ app.get('/api/v1/hom', (req: Request, res: Response) => {
 
 export const bootstrap = async (): Promise<void> => {
   if (!ENV.MONGO_URI) throw new Error('MONGO_URI is not defined');
+  if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is not defined');
   await connectDB(ENV.MONGO_URI);
 
   applySecurityMiddlewares(app);
