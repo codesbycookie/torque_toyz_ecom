@@ -26,14 +26,12 @@ app.get('/api/v1/hom', (req: Request, res: Response) => {
   res.redirect(307, '/api/v1/home');
 });
 
-app.use(express.json());
-app.use(tracer);
-
 export const bootstrap = async (): Promise<void> => {
   if (!ENV.MONGO_URI) throw new Error('MONGO_URI is not defined');
   await connectDB(ENV.MONGO_URI);
 
   applySecurityMiddlewares(app);
+  app.use(tracer);
 
   await loadRoutes(app);
 

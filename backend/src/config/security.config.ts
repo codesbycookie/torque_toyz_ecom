@@ -1,11 +1,11 @@
 import express, { Express } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import { xss } from 'express-xss-sanitizer';
 import mongoSanitize from 'express-mongo-sanitize';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
+import { ENVCONFIG } from '@config/env.config.ts';
 
 export const applySecurityMiddlewares = (app: Express) => {
   console.log('🛡️ Applying security middlewares...');
@@ -13,12 +13,22 @@ export const applySecurityMiddlewares = (app: Express) => {
   app.use(cookieParser());
   console.log('✅ Cookie parser active');
 
-  const origins = process.env.ALLOWED_ORIGINS?.split(', ') ?? [];
+  const origins = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
 
   app.use(
     cors({
       origin: (origin: any, callback: any) => {
-        const isLocalNetwork = origin && /^http:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+        const isLocalNetwork =
+          !ENVCONFIG.prod &&
+          Boolean(
+            origin &&
+              /^http:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|localhost|127\.0\.0\.1)(:\d+)?$/.test(
+                origin
+              )
+          );
         if (!origin || origins.includes(origin) || isLocalNetwork) {
           callback(null, true);
         } else {
@@ -36,8 +46,17 @@ export const applySecurityMiddlewares = (app: Express) => {
   console.log('✅ Helmet enabled');
 
   app.use(express.json({ limit: '10kb' }));
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.urlencoded({ extended: true, limit: '10kb' }));
   console.log('✅ Body parser configured');
+
+  // Express 5 makes req.query a read-only getter, so sanitize in-place
+  app.use((req, _res, next) => {
+    if (req.body) mongoSanitize.sanitize(req.body);
+    if (req.params) mongoSanitize.sanitize(req.params);
+    if (req.query) mongoSanitize.sanitize(req.query);
+    next();
+  });
+  console.log('✅ MongoDB query sanitizer enabled');
 
   const xssOptions = {
     maxDepth: 50,
