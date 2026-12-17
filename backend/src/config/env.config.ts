@@ -19,7 +19,7 @@ type ENVTYPE = {
 
 export const ENV: ENVTYPE = {
   NODE_ENV: process.env.NODE_ENV || 'development',
-  DEBUG: process.env.DEBUG || 'true',
+  DEBUG: process.env.DEBUG || 'false',
   PORT: process.env.PORT || 3000,
   MONGO_URI: process.env.MONGO_URI,
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:3000',

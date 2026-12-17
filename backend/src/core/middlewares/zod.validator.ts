@@ -1,8 +1,10 @@
 import { ZodSchema } from 'zod';
 import { Request, Response, NextFunction } from 'express';
 import sendResponse from '@core/constants/responsewrapper.constant.ts';
+import { redactSensitive } from '@core/constants/logger.constant.ts';
+import { ENVCONFIG } from '@config/env.config.ts';
 
-const isDev = process.env.NODE_ENV !== 'production';
+const shouldLogValidation = !ENVCONFIG.prod && ENVCONFIG.debug;
 
 export const zodValidate =
   (
@@ -11,13 +13,13 @@ export const zodValidate =
     schemaName = 'UnknownSchema'
   ) =>
   (req: Request, res: Response, next: NextFunction) => {
-    if (isDev) {
+    if (shouldLogValidation) {
       console.log('────────────────────────────────────');
       console.log('🔍 ZOD VALIDATION STARTED');
       console.log('📌 Schema:', schemaName);
       console.log('📌 Property:', property);
       console.log('📌 Route:', `${req.method} ${req.originalUrl}`);
-      console.log('📥 Incoming Data:', req[property]);
+      console.log('📥 Incoming Data:', redactSensitive(req[property]));
     }
 
     const result = schema.safeParse(req[property]);
@@ -28,7 +30,7 @@ export const zodValidate =
         message: err.message,
       }));
 
-      if (isDev) {
+      if (shouldLogValidation) {
         console.log('❌ VALIDATION FAILED');
         console.log('🧨 Errors:', issues);
         console.log('────────────────────────────────────');
@@ -37,9 +39,9 @@ export const zodValidate =
       return sendResponse.validationError(res, issues.map((i) => i.message).join(', '));
     }
 
-    if (isDev) {
+    if (shouldLogValidation) {
       console.log('✅ VALIDATION PASSED');
-      console.log('🧼 Sanitized Data:', result.data);
+      console.log('🧼 Sanitized Data:', redactSensitive(result.data));
       console.log('➡️ Forwarding to controller');
       console.log('────────────────────────────────────');
     }

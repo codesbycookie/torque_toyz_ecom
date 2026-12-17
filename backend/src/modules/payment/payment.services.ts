@@ -221,9 +221,7 @@ export const refundPayment = async (orderId: string, reason?: string) => {
     const refundParams: any = { amount: refundAmountPaise };
     if (reason) refundParams.notes = { reason };
 
-    console.log("-> REFUNDING RAZORPAY PAYMENT:", payment.razorpay_payment_id);
     refund = await razorpayInstance.payments.refund(payment.razorpay_payment_id, refundParams);
-    console.log("<- RAZORPAY RESPONSE:", refund);
   } catch (err: any) {
     const errMsg = err.error?.description || err.message || '';
     if (errMsg.toLowerCase().includes('already been refunded') || errMsg.toLowerCase().includes('not found') || errMsg.toLowerCase().includes('bad request')) {
@@ -245,9 +243,6 @@ export const refundPayment = async (orderId: string, reason?: string) => {
   if (isFullRefund) {
     await Order.updateStatus(order._id, 'cancelled', reason ?? 'Order refunded');
   }
-
-
-  console.log(refund, payment, order)
 
   return {
     refund_id: refund.id,

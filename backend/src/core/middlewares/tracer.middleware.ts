@@ -1,7 +1,8 @@
 import { randomUUID } from 'crypto';
 import chalk from 'chalk';
 import { Request, Response, NextFunction } from 'express';
-import { log } from '@core/constants/logger.constant.ts';
+import { log, redactSensitive } from '@core/constants/logger.constant.ts';
+import { ENVCONFIG } from '@config/env.config.ts';
 
 declare global {
   namespace Express {
@@ -52,14 +53,16 @@ export function tracer(req: Request, res: Response, next: NextFunction) {
 
   log('info', `${tag} ${chalk.gray('→')} ${methodColor(method)} ${chalk.white(originalUrl)}`);
 
-  const payload = {
-    ...(params && Object.keys(params).length ? { params } : {}),
-    ...(query && Object.keys(query).length ? { query } : {}),
-    ...(body && Object.keys(body).length ? { body } : {}),
-  };
+  if (!ENVCONFIG.prod && ENVCONFIG.debug) {
+    const payload = {
+      ...(params && Object.keys(params).length ? { params } : {}),
+      ...(query && Object.keys(query).length ? { query } : {}),
+      ...(body && Object.keys(body).length ? { body: redactSensitive(body) } : {}),
+    };
 
-  if (Object.keys(payload).length) {
-    log('debug', `${tag} payload`, payload);
+    if (Object.keys(payload).length) {
+      log('debug', `${tag} payload`, payload);
+    }
   }
 
   res.on('finish', () => {

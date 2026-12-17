@@ -29,8 +29,6 @@ export const sendOtp = async (email: string, purpose: OtpPurpose) => {
     message: `Your verification code is ${code}. It expires in 10 minutes.`,
   });
 
-  console.log(`[DEV & AUDIT] OTP for ${email} (${purpose}): ${code}`);
-
   return { message: 'OTP sent to your email' };
 };
 
