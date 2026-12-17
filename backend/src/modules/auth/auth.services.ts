@@ -48,10 +48,11 @@ export const login = async (identifier: string, password?: string) => {
 
   const role: Role = user.role;
   const payload = buildPayload(user, role, user.login_id);
+  const { password: _password, ...safeUser } = user.toObject();
 
   return {
     user: {
-      ...user.toObject(),
+      ...safeUser,
       role,
     },
     token: generateToken(payload),
@@ -74,10 +75,11 @@ export const register = async (data: RegisterPayload) => {
 
   const role: Role = user.role;
   const payload = buildPayload(user, role, user.login_id);
+  const { password: _password, ...safeUser } = user.toObject();
 
   return {
     user: {
-      ...user.toObject(),
+      ...safeUser,
       role,
     },
     token: generateToken(payload),

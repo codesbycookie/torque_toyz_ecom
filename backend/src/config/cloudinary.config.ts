@@ -2,6 +2,10 @@ import { v2 as cloudinary } from 'cloudinary';
 import { CloudinaryStorage } from 'multer-storage-cloudinary';
 import multer from 'multer';
 import { ENV } from './env.config.ts';
+import { ApiError } from '@core/errors/api.error.ts';
+
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+const MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 cloudinary.config({
   cloud_name: ENV.CLOUDINARY_CLOUD_NAME,
@@ -56,4 +60,17 @@ const storage = ENV.NODE_ENV === 'test'
       },
     });
 
-export const upload = multer({ storage: storage });
+export const upload = multer({
+  storage: storage,
+  limits: {
+    fileSize: MAX_UPLOAD_SIZE_BYTES,
+    files: 5,
+  },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_IMAGE_MIMES.has(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new ApiError(400, 'Only JPG, PNG, and WEBP image files are allowed', 'INVALID_FILE_TYPE'));
+    }
+  },
+});

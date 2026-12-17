@@ -101,7 +101,21 @@ const UserSchema = new Schema<IUser, IUserModel>(
     deleted: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      transform(_doc, ret: any) {
+        delete ret.password;
+        return ret;
+      },
+    },
+    toObject: {
+      transform(_doc, ret: any) {
+        delete ret.password;
+        return ret;
+      },
+    },
+  }
 );
 
 

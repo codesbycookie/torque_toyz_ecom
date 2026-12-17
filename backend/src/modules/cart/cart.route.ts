@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { authMiddleware } from "@core/middlewares/auth.middleware.ts";
+import { orderPaymentLimiter } from "@core/middlewares/ratelimit.middleware.ts";
 import { zodValidate } from "@core/middlewares/zod.validator.js";
 import {
   addItemSchema,
@@ -30,6 +31,6 @@ router.put("/items", zodValidate(updateQuantitySchema, "body", "UpdateQuantitySc
 router.delete("/items/:productId", removeItemFromCart);
 router.put("/address", zodValidate(updateShippingAddressSchema, "body", "UpdateShippingAddressSchema"), updateCartAddress);
 router.delete("/", clearCart);
-router.post("/checkout", zodValidate(checkoutCartSchema, "body", "CheckoutCartSchema"), checkoutCart);
+router.post("/checkout", orderPaymentLimiter, zodValidate(checkoutCartSchema, "body", "CheckoutCartSchema"), checkoutCart);
 
 export default router;

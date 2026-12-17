@@ -6,6 +6,7 @@ import Setting from "@db/models/setting.model.ts";
 import Wishlist from "@db/models/wishlist.model.ts";
 import { Types } from "mongoose";
 import { ApiError } from "@core/errors/api.error.ts";
+import { appCache, CACHE_KEYS } from "@core/utils/cache.util.ts";
 import { getShippingSlab } from "@modules/order/order.services.ts";
 import { enhanceCart } from "./cart.util.ts";
 import { enhanceOrder } from "@modules/order/order.util.ts";
@@ -314,39 +315,63 @@ export const checkoutCart = async (
     cartRaw.pricing.total = Math.round((cartRaw.pricing.subtotal + (cartRaw.pricing.tax || 0) + (cartRaw.pricing.platform_fee || 0)) * 100) / 100;
   }
 
-  // Deduct stock for each product in cart
-  for (const item of cartRaw.items) {
-    const p = await Product.findById(item.product);
-    if (!p || p.stock < item.quantity) {
-      throw new ApiError(400, `Insufficient stock for ${item.name}`);
+  // Atomically reserve stock with $gte guard in deterministic product-ID order
+  // to prevent race-condition overselling under concurrent cart checkouts.
+  const sortedItems = [...cartRaw.items].sort((a: any, b: any) =>
+    String(a.product).localeCompare(String(b.product))
+  );
+  const reserved: { product: Types.ObjectId; quantity: number }[] = [];
+  let newOrder: any;
+
+  try {
+    for (const item of sortedItems) {
+      const updated = await Product.findOneAndUpdate(
+        {
+          _id: item.product,
+          active: true,
+          deleted: false,
+          stock: { $gte: item.quantity },
+        },
+        { $inc: { stock: -item.quantity } },
+        { new: true }
+      );
+      if (!updated) {
+        throw new ApiError(400, `Insufficient stock for ${item.name}`);
+      }
+      reserved.push({ product: item.product, quantity: item.quantity });
     }
+
+    // Convert Cart to placed Order
+    newOrder = await new Order({
+      user: new Types.ObjectId(userId),
+      items: cartRaw.items.map((i: any) => ({
+        product: i.product,
+        name: i.name,
+        image: i.image,
+        price: i.price,
+        weight: i.weight,
+        quantity: i.quantity,
+      })),
+      shipping_address: cartRaw.shipping_address,
+      pricing: cartRaw.pricing,
+      payment: {
+        method: data.payment_method,
+        status: "pending",
+      },
+      status: "placed",
+    }).save();
+  } catch (err) {
+    if (reserved.length > 0) {
+      await Promise.all(
+        reserved.map((r) =>
+          Product.findByIdAndUpdate(r.product, { $inc: { stock: r.quantity } })
+        )
+      );
+    }
+    throw err;
   }
 
-  await Promise.all(
-    cartRaw.items.map((i: any) =>
-      Product.findByIdAndUpdate(i.product, { $inc: { stock: -i.quantity } })
-    )
-  );
-
-  // Convert Cart to placed Order
-  const newOrder = await new Order({
-    user: new Types.ObjectId(userId),
-    items: cartRaw.items.map((i: any) => ({
-      product: i.product,
-      name: i.name,
-      image: i.image,
-      price: i.price,
-      weight: i.weight,
-      quantity: i.quantity,
-    })),
-    shipping_address: cartRaw.shipping_address,
-    pricing: cartRaw.pricing,
-    payment: {
-      method: data.payment_method,
-      status: "pending",
-    },
-    status: "placed",
-  }).save();
+  appCache.del(CACHE_KEYS.homePublic);
 
   // Reset cart after converting to order
   cartRaw.items = [];
