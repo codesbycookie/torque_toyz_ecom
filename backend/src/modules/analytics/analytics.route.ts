@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authMiddleware } from '@core/middlewares/auth.middleware.js';
-// import { accessControl } from '@core/middlewares/access.middleware.js'; // admin-only, ideally
+import { requireAdmin } from '@core/middlewares/access.middleware.ts';
 import { zodValidate } from '@core/middlewares/zod.validator.js';
 import { dateRangeQuerySchema } from './analytics.validator.js';
 
@@ -23,8 +23,7 @@ import {
 const router = Router();
 
 router.use(authMiddleware);
-
-// router.use(accessControl); // should be admin-only — analytics shouldn't be user-facing
+router.use(requireAdmin);
 
 router.get(
     '/revenue-summary',

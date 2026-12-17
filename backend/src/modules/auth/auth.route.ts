@@ -10,7 +10,7 @@ import {
 } from './auth.controller.ts';
 
 import { authMiddleware } from '@core/middlewares/auth.middleware.ts';
-import { accessControl } from '@core/middlewares/access.middleware.ts';
+import { accessControl, requireAdmin } from '@core/middlewares/access.middleware.ts';
 import { zodValidate } from '@core/middlewares/zod.validator.ts';
 
 import {
@@ -56,6 +56,7 @@ router.post(
 
 router.post(
   '/admin/reset-password',
+  requireAdmin,
   zodValidate(adminResetPasswordSchema, 'body', 'AdminResetPasswordSchema'),
   adminResetPassword
 );

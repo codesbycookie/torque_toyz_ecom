@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authMiddleware } from '@core/middlewares/auth.middleware.js';
-// import { accessControl } from '@core/middlewares/access.middleware.js';
+import { requireAdmin } from '@core/middlewares/access.middleware.ts';
 import { zodValidate } from '@core/middlewares/zod.validator.js';
 import {
   createReviewSchema,
@@ -28,7 +28,7 @@ router.use(authMiddleware);
 
 router.post('/', zodValidate(createReviewSchema, 'body', 'CreateReviewSchema'), createReview);
 
-router.get('/', getAllReviews); // admin listing
+router.get('/', requireAdmin, getAllReviews); // admin listing
 
 router.get('/:id', getReviewById);
 
@@ -36,7 +36,7 @@ router.put('/:id', zodValidate(updateReviewSchema, 'body', 'UpdateReviewSchema')
 
 router.delete('/:id', deleteOwnReview); // customer deletes their own review
 
-// router.use(accessControl); — admin-only from here down
+router.use(requireAdmin);
 router.delete('/:id/admin', deleteReview);
 
 router.patch(

@@ -7,8 +7,22 @@ import { createStatusControllers } from "@core/constants/createstatuscontroller.
 import sendResponse from "@core/constants/responsewrapper.constant.ts";
 import { buildQuery } from "@core/constants/querybuilder.constant.ts";
 import { wrapControllers } from "@core/constants/wrapcontroller.constant.ts";
-import { AccessRequest } from "@core/middlewares/access.middleware.ts";
+import { AccessRequest, isAdminRole } from "@core/middlewares/access.middleware.ts";
 import { ApiError } from "@core/errors/api.error.ts";
+
+const assertOrderAccess = (order: any, user?: { id?: string; role?: string }) => {
+  if (!user) {
+    throw new ApiError(401, "Unauthenticated", "UNAUTHENTICATED");
+  }
+  if (isAdminRole(user.role)) return;
+  const ownerId =
+    order?.user && typeof order.user === "object"
+      ? String(order.user._id || order.user)
+      : String(order?.user || "");
+  if (!user.id || ownerId !== String(user.id)) {
+    throw new ApiError(403, "You do not have permission to access this order", "FORBIDDEN");
+  }
+};
 
 const orderStatus = createStatusControllers(
   {
@@ -40,17 +54,19 @@ const controllers = {
     return sendResponse.paginated(res, "order", result);
   },
 
-  getOrderById: async (req: Request<{ id: string }>, res: Response) => {
+  getOrderById: async (req: AccessRequest<{ id: string }>, res: Response) => {
     const { id } = req.params;
     const order = await service.getOrderById(id);
     if (!order) return sendResponse.notFound(res, "order");
+    assertOrderAccess(order, req.user);
     return sendResponse.fetched(res, "order", order);
   },
 
-  downloadOrderInvoice: async (req: Request<{ id: string }>, res: Response) => {
+  downloadOrderInvoice: async (req: AccessRequest<{ id: string }>, res: Response) => {
     const { id } = req.params;
     const order = await service.getOrderById(id);
     if (!order) return sendResponse.notFound(res, "order");
+    assertOrderAccess(order, req.user);
     return streamOrderInvoicePdf(order, res);
   },
 

@@ -4,11 +4,22 @@ import Order from '@db/models/order.model.ts';
 import { ApiError } from '@core/errors/api.error.ts';
 import { razorpayInstance, toPaise, toRupees } from '@config/razorpay.config.ts';
 import { dynamicFilter } from '@core/constants/dynamicfilter.constant.ts';
+import { isAdminRole } from '@core/middlewares/access.middleware.ts';
 import { paymentFilterConfig } from './payment.filterconfig.ts';
 
-export const createPaymentOrder = async (orderId: string) => {
+export const createPaymentOrder = async (
+  orderId: string,
+  requester?: { id?: string; role?: string }
+) => {
   const order = await Order.findOne({ _id: orderId, deleted: false });
   if (!order) throw new ApiError(404, 'Order not found');
+
+  if (requester && !isAdminRole(requester.role)) {
+    const orderOwnerId = order.user ? String(order.user) : '';
+    if (!requester.id || orderOwnerId !== String(requester.id)) {
+      throw new ApiError(403, 'You do not have permission to initiate payment for this order', 'FORBIDDEN');
+    }
+  }
 
   if (!order.payment || order.payment.method !== 'online') {
     throw new ApiError(400, 'This order is not set up for online payment');
@@ -117,10 +128,19 @@ export const getAllPayments = async (queries: Record<string, unknown>, role?: st
 export const verifyPayment = async (
   razorpay_order_id: string,
   razorpay_payment_id: string,
-  razorpay_signature: string
+  razorpay_signature: string,
+  requester?: { id?: string; role?: string }
 ) => {
   const payment = await Payment.findByRazorpayOrderId(razorpay_order_id);
   if (!payment) throw new ApiError(404, 'Payment not found');
+
+  if (requester && !isAdminRole(requester.role)) {
+    const order = await Order.findById(payment.order).select('user').lean();
+    const orderOwnerId = order?.user ? String(order.user) : '';
+    if (!requester.id || orderOwnerId !== String(requester.id)) {
+      throw new ApiError(403, 'You do not have permission to verify payment for this order', 'FORBIDDEN');
+    }
+  }
 
   const expectedSignature = crypto
     .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET!)

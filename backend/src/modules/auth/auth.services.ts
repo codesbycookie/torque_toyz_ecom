@@ -5,6 +5,7 @@ import Otp from "@db/models/otp.model.ts";
 
 import { generateToken, verifyToken } from "@lib/jwt.ts";
 import { ApiError } from "@core/errors/api.error.ts";
+import { isAdminRole } from "@core/middlewares/access.middleware.ts";
 
 import { ROLE, ERROR, SUCCESS } from "./auth.constants.ts";
 import { buildPayload } from "./auth.utils.ts";
@@ -89,7 +90,9 @@ export const adminResetPassword = async (data: {
   targetId: string;
   newPassword: string;
 }) => {
-
+  if (!isAdminRole(data.adminRole)) {
+    throw new ApiError(403, "Forbidden: admin access required", "FORBIDDEN");
+  }
 
   const user = await User.findById(data.targetId);
   if (!user) throw new ApiError(404, ERROR.TARGET_NOT_FOUND);

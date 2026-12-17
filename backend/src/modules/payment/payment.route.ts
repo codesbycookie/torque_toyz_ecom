@@ -1,5 +1,6 @@
 import { Router, raw } from 'express';
 import { authMiddleware } from '@core/middlewares/auth.middleware.ts';
+import { requireAdmin } from '@core/middlewares/access.middleware.ts';
 import { zodValidate } from '@core/middlewares/zod.validator.js';
 import { createPaymentOrderSchema, refundPaymentSchema, verifyPaymentSchema } from './payment.validator.js';
 import { getAllPayments, createPaymentOrder, verifyPayment, refundPayment } from './payment.controller.js';
@@ -21,7 +22,7 @@ const router = Router();
 
 router.use(authMiddleware);
 
-router.get('/', getAllPayments);
+router.get('/', requireAdmin, getAllPayments);
 
 router.post(
   '/create-order',
@@ -37,6 +38,7 @@ router.post(
 
 router.post(
   '/refund',
+  requireAdmin,
   zodValidate(refundPaymentSchema, 'body', 'RefundPaymentSchema'),
   refundPayment
 );

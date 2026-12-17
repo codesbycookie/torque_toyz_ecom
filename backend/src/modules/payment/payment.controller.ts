@@ -13,18 +13,18 @@ const controllers = {
     return sendResponse.paginated(res, 'payment', result);
   },
 
-  createPaymentOrder: async (req: Request<{}, {}, { orderId: string }>, res: Response) => {
+  createPaymentOrder: async (req: AccessRequest<{}, {}, { orderId: string }>, res: Response) => {
     const { orderId } = req.body;
-    const result = await service.createPaymentOrder(orderId);
+    const result = await service.createPaymentOrder(orderId, req.user);
     return sendResponse.success(res, 'Payment order created', result);
   },
 
   verifyPayment: async (
-    req: Request<{}, {}, { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }>,
+    req: AccessRequest<{}, {}, { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }>,
     res: Response
   ) => {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-    const result = await service.verifyPayment(razorpay_order_id, razorpay_payment_id, razorpay_signature);
+    const result = await service.verifyPayment(razorpay_order_id, razorpay_payment_id, razorpay_signature, req.user);
     return sendResponse.success(res, 'Payment verified successfully', result);
   },
 

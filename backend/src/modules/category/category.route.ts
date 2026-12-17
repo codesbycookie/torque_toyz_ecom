@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { upload } from '@config/cloudinary.config.ts';
 import { parseCategoryUpload } from '@core/middlewares/uploadparser.middleware.ts';
 import { authMiddleware } from '@core/middlewares/auth.middleware.ts';
+import { requireAdmin } from '@core/middlewares/access.middleware.ts';
 import { zodValidate } from '@core/middlewares/zod.validator.js';
 import {
   createCategorySchema,
@@ -31,6 +32,7 @@ router.get('/:id', getCategoryById);
 
 // protected — admin manages categories
 router.use(authMiddleware);
+router.use(requireAdmin);
 
 router.post(
   '/',

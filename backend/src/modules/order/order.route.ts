@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { authMiddleware } from "@core/middlewares/auth.middleware.ts";
+import { requireAdmin } from "@core/middlewares/access.middleware.ts";
 import { zodValidate } from "@core/middlewares/zod.validator.js";
 import {
   createOrderSchema,
@@ -31,7 +32,7 @@ router.post(
   createOrder,
 );
 
-router.get("/", getAllOrders);
+router.get("/", requireAdmin, getAllOrders);
 
 router.get("/my-orders", getMyOrders);
 router.get("/mine", getMyOrders);
@@ -41,20 +42,22 @@ router.get("/:id", getOrderById);
 
 router.patch(
   "/:id/status",
+  requireAdmin,
   zodValidate(updateStatusSchema, "body", "UpdateStatusSchema"),
   updateOrderStatus,
 );
 
 router.patch(
   "/:id/payment-status",
+  requireAdmin,
   zodValidate(updatePaymentStatusSchema, "body", "UpdatePaymentStatusSchema"),
   updatePaymentStatus,
 );
 
-router.patch("/:id/delivery-partner-url", zodValidate(updateDeliveryPartnerUrl), setDeliveryPartnerUrl);
+router.patch("/:id/delivery-partner-url", requireAdmin, zodValidate(updateDeliveryPartnerUrl), setDeliveryPartnerUrl);
 
-router.delete("/:id", deleteOrder);
+router.delete("/:id", requireAdmin, deleteOrder);
 
-router.put("/:id/retrieve", retrieveOrder);
+router.put("/:id/retrieve", requireAdmin, retrieveOrder);
 
 export default router;

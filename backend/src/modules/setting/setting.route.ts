@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { upload } from '@config/cloudinary.config.ts';
 import { authMiddleware } from '@core/middlewares/auth.middleware.js';
-// import { accessControl } from '@core/middlewares/access.middleware.js'; // admin-only, strictly
+import { requireAdmin } from '@core/middlewares/access.middleware.ts';
 import { zodValidate } from '@core/middlewares/zod.validator.js';
 import { updateSettingSchema, bulkUpdateSettingsSchema } from './setting.validator.js';
 
@@ -19,7 +19,7 @@ const router = Router();
 router.get('/public', getSettingsGrouped);
 
 router.use(authMiddleware);
-// router.use(accessControl); // admin only — settings should never be user-accessible
+router.use(requireAdmin);
 
 router.get('/', getSettingsGrouped); // powers the Settings page UI directly
 router.get('/raw', getAllSettings); // flat list, for debugging/admin tools

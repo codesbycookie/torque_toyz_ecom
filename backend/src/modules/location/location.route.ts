@@ -23,7 +23,7 @@ import {
   updateSlab,
   findRateForWeight,
 } from './location.controller.js';
-import { accessControl } from '@core/middlewares/access.middleware.ts';
+import { accessControl, requireAdmin } from '@core/middlewares/access.middleware.ts';
 
 const router = Router();
 
@@ -32,18 +32,19 @@ router.get('/', getAllLocations);
 
 
 router.use(authMiddleware);
-router.use(accessControl)
+router.use(accessControl);
+
+router.get('/:id', getLocationById);
+
+router.get('/:id/rate', findRateForWeight);
+
+router.use(requireAdmin);
 
 router.post(
   '/',
   zodValidate(createLocationSchema, 'body', 'CreateLocationSchema'),
   createLocation
 );
-
-
-router.get('/:id', getLocationById);
-
-router.get('/:id/rate', findRateForWeight);
 
 router.put(
   '/:id',
