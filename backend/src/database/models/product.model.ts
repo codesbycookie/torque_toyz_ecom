@@ -84,6 +84,11 @@ const ProductSchema = new Schema<IProduct, IProductModel>(
   },
 );
 
+ProductSchema.index({ active: 1, deleted: 1, createdAt: -1 });
+ProductSchema.index({ category: 1, active: 1, deleted: 1 });
+ProductSchema.index({ price: 1, active: 1, deleted: 1 });
+ProductSchema.index({ name: "text", description: "text" });
+
 ProductSchema.virtual("reviews", {
   ref: "Review",
   localField: "_id",

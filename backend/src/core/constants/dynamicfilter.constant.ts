@@ -78,7 +78,7 @@ export async function dynamicFilter<T extends Document>(
   const query: Record<string, any> = {};
 
   const visibility = options.visibility ?? "active-only";
-  const SMART_SORT_FIELDS = ["name"];
+  const SMART_SORT_FIELDS: string[] = [];
   const BUSINESS_SORT_FIELDS: any = {};
   const DERIVED_SORT_FIELDS: any = {};
 
@@ -175,7 +175,26 @@ export async function dynamicFilter<T extends Document>(
   const sortField = Object.keys(sort)[0];
   const sortOrder = sort[sortField];
 
-  const pipeline: PipelineStage[] = [...lookupStages, { $match: query }];
+  const preMatch: Record<string, any> = {};
+  const postMatch: Record<string, any> = {};
+  for (const [k, v] of Object.entries(query)) {
+    if (k === "$or" && lookupStages.length > 0) {
+      postMatch[k] = v;
+    } else {
+      preMatch[k] = v;
+    }
+  }
+
+  const pipeline: PipelineStage[] = [];
+  if (Object.keys(preMatch).length > 0) {
+    pipeline.push({ $match: preMatch });
+  }
+  if (lookupStages.length > 0) {
+    pipeline.push(...lookupStages);
+  }
+  if (Object.keys(postMatch).length > 0) {
+    pipeline.push({ $match: postMatch });
+  }
 
   if (DERIVED_SORT_FIELDS[sortField]) {
     const derived = DERIVED_SORT_FIELDS[sortField];

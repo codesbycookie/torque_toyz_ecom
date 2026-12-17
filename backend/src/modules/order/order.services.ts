@@ -6,6 +6,7 @@ import Setting from "@db/models/setting.model.ts";
 import Payment from "@db/models/payment.model.ts";
 import { createPaymentOrder } from "@modules/payment/payment.services.ts";
 import { dynamicFilter } from "@core/constants/dynamicfilter.constant.ts";
+import { appCache, CACHE_KEYS } from "@core/utils/cache.util.ts";
 import { Role } from "@typings/auth.types.js";
 import { ApiError } from "@core/errors/api.error.ts";
 import { getVisibility } from "./order.constant.ts";
@@ -105,18 +106,52 @@ export const createOrder = async (userId: string, data: CreateOrderPayload) => {
     total: Math.round((subtotal + shipping_cost + tax + platform_fee) * 100) / 100,
   };
 
-  const order = await Order.createOrder({
-    user: new Types.ObjectId(userId),
-    items,
-    shipping_address: data.shipping_address,
-    pricing,
-    status: "placed",
-    payment: { method: data.payment_method },
-  });
+  // Atomically reserve stock with $gte guard in deterministic product-ID order
+  // to prevent race-condition overselling under concurrent checkouts.
+  const sortedItems = [...items].sort((a, b) => String(a.product).localeCompare(String(b.product)));
+  const reserved: { product: Types.ObjectId; quantity: number }[] = [];
+  let order: IOrder;
 
-  await Promise.all(
-    items.map((i: IOrderItem) => Product.findByIdAndUpdate(i.product, { $inc: { stock: -i.quantity } }))
-  );
+  try {
+    for (const item of sortedItems) {
+      const updated = await Product.findOneAndUpdate(
+        {
+          _id: item.product,
+          active: true,
+          deleted: false,
+          stock: { $gte: item.quantity },
+        },
+        { $inc: { stock: -item.quantity } },
+        { new: true }
+      );
+
+      if (!updated) {
+        throw new ApiError(400, `Insufficient stock for ${item.name}`);
+      }
+
+      reserved.push({ product: item.product, quantity: item.quantity });
+    }
+
+    order = await Order.createOrder({
+      user: new Types.ObjectId(userId),
+      items,
+      shipping_address: data.shipping_address,
+      pricing,
+      status: "placed",
+      payment: { method: data.payment_method },
+    });
+  } catch (err) {
+    if (reserved.length > 0) {
+      await Promise.all(
+        reserved.map((r) =>
+          Product.findByIdAndUpdate(r.product, { $inc: { stock: r.quantity } })
+        )
+      );
+    }
+    throw err;
+  }
+
+  appCache.del(CACHE_KEYS.homePublic);
 
   const enhanced = await enhanceOrder(order);
 
@@ -192,6 +227,7 @@ export const updateOrderStatus = async (
         Product.findByIdAndUpdate(i.product, { $inc: { stock: i.quantity } })
       )
     );
+    appCache.del(CACHE_KEYS.homePublic);
   }
 
   const updateFields: Record<string, any> = { status };

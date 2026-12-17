@@ -44,6 +44,8 @@ const CategorySchema = new Schema<ICategory, ICategoryModel>(
 );
 
 
+CategorySchema.index({ active: 1, deleted: 1, createdAt: -1 });
+
 CategorySchema.pre("save", async function () {
   if (this.isNew || this.isModified("name")) {
     const base = slugify(this.name);

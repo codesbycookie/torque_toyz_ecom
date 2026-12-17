@@ -199,6 +199,8 @@ const OrderSchema = new Schema<IOrder, IOrderModel>(
 
 OrderSchema.index({ user: 1, createdAt: -1 });
 OrderSchema.index({ status: 1 });
+OrderSchema.index({ code: 1 });
+OrderSchema.index({ deleted: 1, createdAt: -1 });
 
 // ── Hooks ────────────────────────────────────────────────────────────
 
