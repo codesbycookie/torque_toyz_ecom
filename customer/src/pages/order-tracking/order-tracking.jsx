@@ -543,8 +543,8 @@ export default function OrderTracking() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="min-h-screen bg-background text-foreground pb-12 print:min-h-0 print:pb-0">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 print:max-w-full print:p-0 print:m-0 print:space-y-0">
 
         {/* ─── Action Bar & View Switcher ─── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/70 pb-4 print:hidden">
@@ -1530,10 +1530,20 @@ export default function OrderTracking() {
                     <p className="text-xs text-muted-foreground print:text-gray-600 mt-0.5">
                       Precision Diecast & RC Hypercars
                     </p>
-                    <p className="text-xs text-muted-foreground print:text-gray-600">
-                      support@torquetoyzz.com • www.torquetoyzz.com
-                      {whatsappNumber ? ` • WhatsApp: ${whatsappNumber}` : ""}
+                    <p className="text-xs text-muted-foreground print:text-gray-700 mt-0.5">
+                      Perambur, Chennai, Tamil Nadu
                     </p>
+                    <div className="mt-2 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400 print:border-red-600 print:bg-red-50 print:text-red-700">
+                      <span>support@torquetoyzz.com</span>
+                      <span>•</span>
+                      <span>www.torquetoyzz.com</span>
+                      {whatsappNumber && (
+                        <>
+                          <span>•</span>
+                          <span>WhatsApp: {whatsappNumber}</span>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -1697,9 +1707,12 @@ export default function OrderTracking() {
 
               {/* Invoice Footer (on screen: note + print button; in print: note only) */}
               <div className="bg-muted/30 border-t border-border/70 p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground print:bg-white print:border-t print:border-black/10 print:p-0 print:pt-6 print:text-gray-500">
-                <p>
-                  Thank you for shopping with Torque Toyzz! For questions, email support@torquetoyzz.com
-                  {whatsappNumber ? ` or WhatsApp ${whatsappNumber}` : ""}
+                <p className="font-semibold text-foreground print:text-black">
+                  Thank you for shopping with Torque Toyzz!{" "}
+                  <span className="font-bold text-red-600 print:text-red-700">
+                    support@torquetoyzz.com • www.torquetoyzz.com
+                    {whatsappNumber ? ` • WhatsApp: ${whatsappNumber}` : ""}
+                  </span>
                 </p>
                 <Button
                   size="sm"

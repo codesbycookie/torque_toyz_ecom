@@ -9,7 +9,7 @@ const BRAND_RED = "#dc2626";
 const drawPageBorder = (doc: PDFKit.PDFDocument) => {
   doc
     .save()
-    .rect(20, 20, doc.page.width - 40, doc.page.height - 40)
+    .rect(18, 18, doc.page.width - 36, doc.page.height - 36)
     .lineWidth(2)
     .strokeColor(BRAND_RED)
     .stroke()
@@ -38,7 +38,7 @@ export const streamOrderInvoicePdf = (
   res: Response,
   options: { whatsappNumber?: string } = {}
 ) => {
-  const doc = new PDFDocument({ size: "A4", margin: 48 });
+  const doc = new PDFDocument({ size: "A4", margin: 32 });
   const invoiceCode = order.code || String(order._id);
   const whatsappNumber = options.whatsappNumber?.trim() || "";
 
@@ -57,61 +57,70 @@ export const streamOrderInvoicePdf = (
   const hasLogo = fs.existsSync(LOGO_PATH);
   if (hasLogo) {
     try {
-      doc.image(LOGO_PATH, 48, 42, { height: 42 });
+      doc.image(LOGO_PATH, 32, 30, { height: 48 });
     } catch {
       // Fallback gracefully if image cannot be decoded
     }
   }
 
-  const titleX = hasLogo ? 102 : 48;
+  const titleX = hasLogo ? 90 : 32;
   doc
     .font("Helvetica-Bold")
     .fontSize(20)
     .fillColor("#111827")
-    .text("TORQUE TOYZZ", titleX, 46);
+    .text("TORQUE TOYZZ", titleX, 30);
 
   doc
     .font("Helvetica")
     .fontSize(9)
     .fillColor("#6b7280")
-    .text("Precision Diecast & RC Collectibles", titleX, 70);
+    .text("Precision Diecast & RC Collectibles", titleX, 53)
+    .text("Perambur, Chennai, Tamil Nadu", titleX, 66);
 
-  if (whatsappNumber) {
-    doc
-      .font("Helvetica")
-      .fontSize(9)
-      .fillColor("#374151")
-      .text(`WhatsApp: ${whatsappNumber}`, titleX, 83);
-  }
+  // Highlighted & bold contact strip (Email, Website, WhatsApp)
+  const contactParts = [
+    "support@torquetoyzz.com",
+    "www.torquetoyzz.com",
+    ...(whatsappNumber ? [`WhatsApp: ${whatsappNumber}`] : []),
+  ];
+  const contactText = contactParts.join("  |  ");
+  doc.save();
+  doc.roundedRect(32, 86, 332, 20, 4).fill("#fef2f2");
+  doc
+    .font("Helvetica-Bold")
+    .fontSize(8.5)
+    .fillColor(BRAND_RED)
+    .text(contactText, 38, 92, { width: 320 });
+  doc.restore();
 
   doc
     .font("Helvetica-Bold")
-    .fontSize(16)
+    .fontSize(17)
     .fillColor(BRAND_RED)
-    .text("TAX INVOICE", 350, 48, { align: "right", width: 197 });
+    .text("TAX INVOICE", 370, 30, { align: "right", width: 193 });
 
   doc
     .font("Helvetica")
     .fontSize(9)
     .fillColor("#374151")
-    .text(`Invoice #: ${invoiceCode}`, 350, 70, { align: "right", width: 197 })
-    .text(`Order Date: ${formatDate(order.createdAt)}`, 350, 84, {
+    .text(`Invoice #: ${invoiceCode}`, 370, 54, { align: "right", width: 193 })
+    .text(`Order Date: ${formatDate(order.createdAt)}`, 370, 68, {
       align: "right",
-      width: 197,
+      width: 193,
     })
     .text(
       `Status: ${String(order.status || "placed").toUpperCase()}`,
-      350,
-      98,
-      { align: "right", width: 197 }
+      370,
+      82,
+      { align: "right", width: 193 }
     );
 
   // Divider
   doc
-    .moveTo(48, 122)
-    .lineTo(547, 122)
+    .moveTo(32, 118)
+    .lineTo(563, 118)
     .strokeColor(BRAND_RED)
-    .lineWidth(1.2)
+    .lineWidth(1.5)
     .stroke();
 
   // Customer & Shipping Info
@@ -128,22 +137,22 @@ export const streamOrderInvoicePdf = (
     .font("Helvetica-Bold")
     .fontSize(10)
     .fillColor("#111827")
-    .text("Billed & Shipped To", 48, 138);
+    .text("Billed & Shipped To", 32, 134);
 
   doc
     .font("Helvetica")
     .fontSize(9.5)
     .fillColor("#374151")
-    .text(customer.name || "Customer", 48, 154)
-    .text(customer.email || "—", 48, 168);
+    .text(customer.name || "Customer", 32, 150)
+    .text(customer.email || "—", 32, 164);
 
-  let leftY = 182;
+  let leftY = 178;
   if (customer.phone) {
-    doc.text(`Phone: ${customer.phone}`, 48, leftY);
+    doc.text(`Phone: ${customer.phone}`, 32, leftY);
     leftY += 14;
   }
   addressLines.forEach((line) => {
-    doc.text(line, 48, leftY, { width: 250 });
+    doc.text(line, 32, leftY, { width: 270 });
     leftY += 14;
   });
 
@@ -152,7 +161,7 @@ export const streamOrderInvoicePdf = (
     .font("Helvetica-Bold")
     .fontSize(10)
     .fillColor("#111827")
-    .text("Payment Details", 340, 138);
+    .text("Payment Details", 356, 134);
 
   doc
     .font("Helvetica")
@@ -160,43 +169,43 @@ export const streamOrderInvoicePdf = (
     .fillColor("#374151")
     .text(
       `Method: ${String(order.payment?.method || "N/A").toUpperCase()}`,
-      340,
-      154
+      356,
+      150
     )
     .text(
       `Payment Status: ${String(order.payment?.status || "pending").toUpperCase()}`,
-      340,
-      168
+      356,
+      164
     );
 
   if (order.payment?.transaction_id) {
-    doc.text(`Txn ID: ${order.payment.transaction_id}`, 340, 182, {
+    doc.text(`Txn ID: ${order.payment.transaction_id}`, 356, 178, {
       width: 207,
     });
   }
 
   // Items Table Header
-  let y = Math.max(leftY + 18, 225);
-  doc.rect(48, y, 499, 24).fill("#f3f4f6");
+  let y = Math.max(leftY + 18, 220);
+  doc.rect(32, y, 531, 24).fill("#f3f4f6");
 
   doc
     .font("Helvetica-Bold")
     .fontSize(9)
     .fillColor("#111827")
-    .text("#", 56, y + 7, { width: 24 })
-    .text("Item", 84, y + 7, { width: 230 })
-    .text("Qty", 320, y + 7, { width: 45, align: "right" })
-    .text("Unit Price", 375, y + 7, { width: 80, align: "right" })
-    .text("Amount", 460, y + 7, { width: 80, align: "right" });
+    .text("#", 40, y + 7, { width: 24 })
+    .text("Item", 68, y + 7, { width: 260 })
+    .text("Qty", 336, y + 7, { width: 45, align: "right" })
+    .text("Unit Price", 390, y + 7, { width: 80, align: "right" })
+    .text("Amount", 476, y + 7, { width: 80, align: "right" });
 
   y += 24;
 
   // Line Items
   const items = Array.isArray(order.items) ? order.items : [];
   items.forEach((item: any, idx: number) => {
-    if (y > 700) {
+    if (y > 720) {
       doc.addPage();
-      y = 48;
+      y = 36;
     }
     const qty = Number(item.quantity || 1);
     const unitPrice = Number(item.price || 0);
@@ -206,16 +215,16 @@ export const streamOrderInvoicePdf = (
       .font("Helvetica")
       .fontSize(9)
       .fillColor("#1f2937")
-      .text(String(idx + 1), 56, y + 8, { width: 24 })
-      .text(item.name || "Product", 84, y + 8, { width: 230 })
-      .text(String(qty), 320, y + 8, { width: 45, align: "right" })
-      .text(formatCurrency(unitPrice), 375, y + 8, { width: 80, align: "right" })
-      .text(formatCurrency(lineTotal), 460, y + 8, { width: 80, align: "right" });
+      .text(String(idx + 1), 40, y + 8, { width: 24 })
+      .text(item.name || "Product", 68, y + 8, { width: 260 })
+      .text(String(qty), 336, y + 8, { width: 45, align: "right" })
+      .text(formatCurrency(unitPrice), 390, y + 8, { width: 80, align: "right" })
+      .text(formatCurrency(lineTotal), 476, y + 8, { width: 80, align: "right" });
 
     y += 26;
     doc
-      .moveTo(48, y)
-      .lineTo(547, y)
+      .moveTo(32, y)
+      .lineTo(563, y)
       .strokeColor("#e5e7eb")
       .lineWidth(0.5)
       .stroke();
@@ -223,9 +232,9 @@ export const streamOrderInvoicePdf = (
 
   // Pricing Summary
   y += 16;
-  if (y > 680) {
+  if (y > 700) {
     doc.addPage();
-    y = 48;
+    y = 36;
   }
 
   const pricing = order.pricing || {};
@@ -251,15 +260,15 @@ export const streamOrderInvoicePdf = (
       .font("Helvetica")
       .fontSize(9.5)
       .fillColor("#4b5563")
-      .text(label, 350, y, { width: 105, align: "left" })
+      .text(label, 366, y, { width: 105, align: "left" })
       .fillColor("#111827")
-      .text(val, 455, y, { width: 85, align: "right" });
+      .text(val, 471, y, { width: 85, align: "right" });
     y += 18;
   });
 
   doc
-    .moveTo(350, y + 2)
-    .lineTo(547, y + 2)
+    .moveTo(366, y + 2)
+    .lineTo(563, y + 2)
     .strokeColor("#111827")
     .lineWidth(1)
     .stroke();
@@ -269,26 +278,26 @@ export const streamOrderInvoicePdf = (
     .font("Helvetica-Bold")
     .fontSize(11)
     .fillColor("#111827")
-    .text("Total Amount:", 350, y, { width: 105, align: "left" })
-    .text(formatCurrency(pricing.total || 0), 455, y, {
+    .text("Total Amount:", 366, y, { width: 105, align: "left" })
+    .text(formatCurrency(pricing.total || 0), 471, y, {
       width: 85,
       align: "right",
     });
 
-  // Footer
+  // Footer (pinned near bottom of full A4 page)
   const footerSupport = whatsappNumber
-    ? `support@torquetoyzz.com | WhatsApp: ${whatsappNumber}`
-    : "support@torquetoyzz.com";
+    ? `support@torquetoyzz.com  |  www.torquetoyzz.com  |  WhatsApp: ${whatsappNumber}`
+    : "support@torquetoyzz.com  |  www.torquetoyzz.com";
 
   doc
-    .font("Helvetica")
+    .font("Helvetica-Bold")
     .fontSize(8.5)
-    .fillColor("#6b7280")
+    .fillColor(BRAND_RED)
     .text(
-      `Thank you for shopping with Torque Toyzz! For support, contact ${footerSupport}.`,
-      48,
-      760,
-      { align: "center", width: 499 }
+      `Thank you for shopping with Torque Toyzz! ${footerSupport}`,
+      32,
+      794,
+      { align: "center", width: 531 }
     );
 
   doc.end();
