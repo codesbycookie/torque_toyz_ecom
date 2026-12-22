@@ -44,6 +44,7 @@ import {
   Check,
   Calendar,
   FileText,
+  Download,
   Loader2,
   CreditCard,
 } from "lucide-react";
@@ -108,6 +109,18 @@ export default function Orders() {
   const [cancellingOrderId, setCancellingOrderId] = useState(null);
   const [cancelReason, setCancelReason] = useState("Changed my mind");
   const [payingOrderId, setPayingOrderId] = useState(null);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState(null);
+
+  const handleDownloadInvoice = async (order) => {
+    const id = order?._id || order?.id;
+    if (!id || downloadingInvoiceId === id) return;
+    try {
+      setDownloadingInvoiceId(id);
+      await orders.downloadInvoice(order);
+    } finally {
+      setDownloadingInvoiceId(null);
+    }
+  };
 
   const ordersTopRef = useRef(null);
 
@@ -776,18 +789,25 @@ export default function Orders() {
                         </Button>
                       )}
 
-                      {/* Secondary: Invoice */}
+                      {/* Secondary: Download Invoice PDF (same template as Admin) */}
                       <Button
-                        asChild
                         variant="outline"
                         size="sm"
-                        className="h-8.5 rounded-xl text-xs font-medium hover:border-primary hover:text-primary cursor-pointer"
-                        onClick={(e) => e.stopPropagation()}
+                        disabled={downloadingInvoiceId === orderId}
+                        className="h-8.5 rounded-xl text-xs font-medium hover:border-primary hover:text-primary cursor-pointer gap-1.5"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDownloadInvoice(order);
+                        }}
                       >
-                        <Link to={`/orders/${orderId}?view=invoice`}>
-                          <FileText className="size-3.5 mr-1.5 text-muted-foreground" />
-                          <span>Invoice</span>
-                        </Link>
+                        {downloadingInvoiceId === orderId ? (
+                          <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
+                        ) : (
+                          <Download className="size-3.5 text-muted-foreground" />
+                        )}
+                        <span>
+                          {downloadingInvoiceId === orderId ? "Downloading..." : "Invoice"}
+                        </span>
                       </Button>
 
                       {/* Primary Button (Always uses Primary Racing Red token) */}

@@ -39,7 +39,7 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
     updatePaymentStatus: 'payment status updated successfully',
   };
 
-  const DOWNLOAD_KEYS = ['download', 'exportCsv', 'exportXlsx', 'exportPdf', 'exportMarksheetCsv'];
+  const DOWNLOAD_KEYS = ['download', 'downloadInvoice', 'exportCsv', 'exportXlsx', 'exportPdf', 'exportMarksheetCsv'];
   const SET_KEYS = ['getAll', 'getMine', 'get', 'getBySlug', 'getProductBySlug', 'getOne'];
   const ADD_KEYS = ['create', 'addItem', 'addProduct'];
   const UPDATE_KEYS = ['edit', 'setActiveStatus', 'toggleStatus', 'branchApprove', 'branchAdminApprove', 'superAdminApprove', 'submit', 'updateQuantity', 'updateAddress', 'update', 'updateStatus', 'updatePaymentStatus'];

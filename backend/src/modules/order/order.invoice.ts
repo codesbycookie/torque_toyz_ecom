@@ -1,5 +1,20 @@
+import fs from "node:fs";
+import path from "node:path";
 import PDFDocument from "pdfkit";
 import { Response } from "express";
+
+const LOGO_PATH = path.resolve(import.meta.dirname, "../../assets/logo.png");
+const BRAND_RED = "#dc2626";
+
+const drawPageBorder = (doc: PDFKit.PDFDocument) => {
+  doc
+    .save()
+    .rect(20, 20, doc.page.width - 40, doc.page.height - 40)
+    .lineWidth(2)
+    .strokeColor(BRAND_RED)
+    .stroke()
+    .restore();
+};
 
 const formatCurrency = (amount: number) =>
   `Rs. ${Number(amount || 0).toLocaleString("en-IN", {
@@ -18,9 +33,14 @@ const formatDate = (value?: string | Date) => {
   });
 };
 
-export const streamOrderInvoicePdf = (order: any, res: Response) => {
+export const streamOrderInvoicePdf = (
+  order: any,
+  res: Response,
+  options: { whatsappNumber?: string } = {}
+) => {
   const doc = new PDFDocument({ size: "A4", margin: 48 });
   const invoiceCode = order.code || String(order._id);
+  const whatsappNumber = options.whatsappNumber?.trim() || "";
 
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader(
@@ -30,23 +50,44 @@ export const streamOrderInvoicePdf = (order: any, res: Response) => {
 
   doc.pipe(res);
 
-  // Header
+  drawPageBorder(doc);
+  doc.on("pageAdded", () => drawPageBorder(doc));
+
+  // Header with Logo
+  const hasLogo = fs.existsSync(LOGO_PATH);
+  if (hasLogo) {
+    try {
+      doc.image(LOGO_PATH, 48, 42, { height: 42 });
+    } catch {
+      // Fallback gracefully if image cannot be decoded
+    }
+  }
+
+  const titleX = hasLogo ? 102 : 48;
   doc
     .font("Helvetica-Bold")
     .fontSize(20)
     .fillColor("#111827")
-    .text("TORQUE TOYZZ", 48, 48);
+    .text("TORQUE TOYZZ", titleX, 46);
 
   doc
     .font("Helvetica")
     .fontSize(9)
     .fillColor("#6b7280")
-    .text("Precision Diecast & RC Collectibles", 48, 72);
+    .text("Precision Diecast & RC Collectibles", titleX, 70);
+
+  if (whatsappNumber) {
+    doc
+      .font("Helvetica")
+      .fontSize(9)
+      .fillColor("#374151")
+      .text(`WhatsApp: ${whatsappNumber}`, titleX, 83);
+  }
 
   doc
     .font("Helvetica-Bold")
     .fontSize(16)
-    .fillColor("#111827")
+    .fillColor(BRAND_RED)
     .text("TAX INVOICE", 350, 48, { align: "right", width: 197 });
 
   doc
@@ -69,8 +110,8 @@ export const streamOrderInvoicePdf = (order: any, res: Response) => {
   doc
     .moveTo(48, 122)
     .lineTo(547, 122)
-    .strokeColor("#e5e7eb")
-    .lineWidth(1)
+    .strokeColor(BRAND_RED)
+    .lineWidth(1.2)
     .stroke();
 
   // Customer & Shipping Info
@@ -235,12 +276,16 @@ export const streamOrderInvoicePdf = (order: any, res: Response) => {
     });
 
   // Footer
+  const footerSupport = whatsappNumber
+    ? `support@torquetoyzz.com | WhatsApp: ${whatsappNumber}`
+    : "support@torquetoyzz.com";
+
   doc
     .font("Helvetica")
     .fontSize(8.5)
     .fillColor("#6b7280")
     .text(
-      "Thank you for shopping with Torque Toyzz! For support, contact support@torquetoyzz.com.",
+      `Thank you for shopping with Torque Toyzz! For support, contact ${footerSupport}.`,
       48,
       760,
       { align: "center", width: 499 }

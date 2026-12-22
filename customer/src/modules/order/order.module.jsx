@@ -57,6 +57,11 @@ export const useOrderModule = () => {
     return crud.updateStatus(id, { status: "cancelled", note });
   };
 
+  const downloadInvoice = (order) => {
+    const id = order?._id || order?.id || order;
+    return crud.downloadInvoice(id);
+  };
+
   return {
     crud,
     get state() {
@@ -87,6 +92,7 @@ export const useOrderModule = () => {
     myOrders: getMine,
     getOne,
     cancelOrder,
+    downloadInvoice,
     openView,
     openCancel,
     modals,

@@ -518,27 +518,21 @@ body {
 ========================================= */
 
 .torque-gradient {
-  background: linear-gradient(
-    135deg,
-    #d83a42 0%,
-    #b92d35 100%
-  );
+  background: linear-gradient(135deg,
+      #d83a42 0%,
+      #b92d35 100%);
 }
 
 .torque-dark-gradient {
-  background: linear-gradient(
-    135deg,
-    #171717 0%,
-    #292929 100%
-  );
+  background: linear-gradient(135deg,
+      #171717 0%,
+      #292929 100%);
 }
 
 .torque-red-black-gradient {
-  background: linear-gradient(
-    135deg,
-    #d83a42 0%,
-    #171717 100%
-  );
+  background: linear-gradient(135deg,
+      #d83a42 0%,
+      #171717 100%);
 }
 
 
@@ -574,6 +568,7 @@ body {
 }
 
 @keyframes logoPulse {
+
   0%,
   100% {
     transform: scale(0.96);
@@ -624,12 +619,10 @@ body {
 
   width: 50%;
 
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.18),
-    transparent
-  );
+  background: linear-gradient(90deg,
+      transparent,
+      rgba(255, 255, 255, 0.18),
+      transparent);
 
   transform: translateX(-100%);
 
@@ -693,13 +686,11 @@ body {
   height: 2px;
   width: 100%;
 
-  background: linear-gradient(
-    90deg,
-    #d83a42 0%,
-    #d83a42 30%,
-    #292929 30%,
-    #292929 100%
-  );
+  background: linear-gradient(90deg,
+      #d83a42 0%,
+      #d83a42 30%,
+      #292929 30%,
+      #292929 100%);
 }
 
 
@@ -926,7 +917,7 @@ body {
   background: #eeeeec;
 }
 
-.torque-progress > span {
+.torque-progress>span {
   display: block;
 
   height: 100%;
@@ -1027,12 +1018,19 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4, h5, h6, .font-heading {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.font-heading {
   font-family: var(--font-heading);
   letter-spacing: -0.02em;
 }
 
-.font-telemetry, .font-mono {
+.font-telemetry,
+.font-mono {
   font-family: var(--font-mono);
 }
 
@@ -1060,6 +1058,7 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 ========================================= */
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -1079,6 +1078,7 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -1088,19 +1088,24 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   background: oklch(0.85 0.005 90);
   border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: oklch(0.7 0.01 90);
 }
+
 .dark ::-webkit-scrollbar-thumb {
   background: oklch(0.28 0 0);
 }
+
 .dark ::-webkit-scrollbar-thumb:hover {
   background: oklch(0.38 0 0);
 }
@@ -1144,10 +1149,10 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   }
 
   .printable-invoice-card {
-    border: none !important;
+    border: 2px solid #dc2626 !important;
     box-shadow: none !important;
     background: #ffffff !important;
     color: #111827 !important;
-    padding: 0 !important;
+    padding: 16px !important;
   }
-}
+}

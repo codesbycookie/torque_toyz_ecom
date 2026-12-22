@@ -9,6 +9,7 @@ import { buildQuery } from "@core/constants/querybuilder.constant.ts";
 import { wrapControllers } from "@core/constants/wrapcontroller.constant.ts";
 import { AccessRequest, isAdminRole } from "@core/middlewares/access.middleware.ts";
 import { ApiError } from "@core/errors/api.error.ts";
+import Setting from "@db/models/setting.model.ts";
 
 const assertOrderAccess = (order: any, user?: { id?: string; role?: string }) => {
   if (!user) {
@@ -67,7 +68,10 @@ const controllers = {
     const order = await service.getOrderById(id);
     if (!order) return sendResponse.notFound(res, "order");
     assertOrderAccess(order, req.user);
-    return streamOrderInvoicePdf(order, res);
+    const rawWhatsapp = await Setting.get("whatsapp_number");
+    const whatsappNumber =
+      typeof rawWhatsapp === "string" ? rawWhatsapp.trim() : "";
+    return streamOrderInvoicePdf(order, res, { whatsappNumber });
   },
 
   updateOrderStatus: async (

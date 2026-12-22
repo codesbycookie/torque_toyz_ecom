@@ -41,6 +41,7 @@ import {
   ChevronUp,
   Share2,
   FileText,
+  Download,
   ShieldCheck,
   Check,
   Phone,
@@ -62,13 +63,28 @@ export default function OrderTracking() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeView = searchParams.get("view") || "tracking"; // "tracking" | "invoice"
 
-  const { orders, payments } = useApi();
+  const { orders, payments, settings, home } = useApi();
+  const whatsappNumber = String(
+    settings?.values?.whatsapp_number || home?.data?.whatsappNumber || ""
+  ).trim();
   const { loadOnly, loading } = useLoad();
 
   const [showAllUpdates, setShowAllUpdates] = useState(true);
   const [cancelReason, setCancelReason] = useState("Changed my mind");
   const [isCancelling, setIsCancelling] = useState(false);
   const [isPayingOrder, setIsPayingOrder] = useState(false);
+
+  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false);
+
+  const handleDownloadInvoice = async () => {
+    if (!orderDetails?._id && !orderDetails?.id) return;
+    try {
+      setIsDownloadingInvoice(true);
+      await orders.downloadInvoice(orderDetails);
+    } finally {
+      setIsDownloadingInvoice(false);
+    }
+  };
 
   useEffect(() => {
     if (id) {
@@ -564,27 +580,33 @@ export default function OrderTracking() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            {activeView === "invoice" ? (
-              <Button
-                size="sm"
-                onClick={() => window.print()}
-                className="h-8.5 rounded-xl text-xs gap-1.5 font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-2xs cursor-pointer"
-              >
-                <Printer className="size-3.5" />
-                <span>Print / Save as PDF</span>
-              </Button>
-            ) : (
+            <Button
+              size="sm"
+              disabled={isDownloadingInvoice}
+              onClick={handleDownloadInvoice}
+              className={cn(
+                "h-8.5 rounded-xl text-xs gap-1.5 font-semibold cursor-pointer",
+                activeView === "invoice"
+                  ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-2xs"
+                  : "border border-border bg-background hover:border-primary hover:text-primary text-foreground"
+              )}
+            >
+              {isDownloadingInvoice ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Download className="size-3.5" />
+              )}
+              <span>{isDownloadingInvoice ? "Downloading..." : "Download Invoice"}</span>
+            </Button>
+            {activeView === "invoice" && (
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  setSearchParams({ view: "invoice" });
-                  setTimeout(() => window.print(), 250);
-                }}
+                onClick={() => window.print()}
                 className="h-8.5 rounded-xl text-xs gap-1.5 font-medium cursor-pointer hover:border-primary hover:text-primary"
               >
                 <Printer className="size-3.5 text-muted-foreground" />
-                <span>Print Invoice</span>
+                <span>Print</span>
               </Button>
             )}
 
@@ -1492,7 +1514,7 @@ export default function OrderTracking() {
             ════════════════════════════════════════════════════════════════════ */}
         {activeView === "invoice" && (
           <div className="space-y-6 printable-invoice-wrapper">
-            <div className="printable-invoice-card rounded-2xl border border-border/80 bg-card overflow-hidden shadow-xs print:border-none print:shadow-none print:bg-white print:text-black">
+            <div className="printable-invoice-card rounded-2xl border-2 border-red-600 bg-card overflow-hidden shadow-xs print:border-2 print:border-red-600 print:shadow-none print:bg-white print:text-black">
               {/* Header with Torque Toyzz Logo & Invoice Metadata */}
               <div className="p-6 sm:p-8 border-b border-border/70 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 print:border-b-2 print:border-black/20 print:p-0 print:pb-6">
                 <div className="flex items-center gap-4">
@@ -1510,6 +1532,7 @@ export default function OrderTracking() {
                     </p>
                     <p className="text-xs text-muted-foreground print:text-gray-600">
                       support@torquetoyzz.com • www.torquetoyzz.com
+                      {whatsappNumber ? ` • WhatsApp: ${whatsappNumber}` : ""}
                     </p>
                   </div>
                 </div>
@@ -1674,7 +1697,10 @@ export default function OrderTracking() {
 
               {/* Invoice Footer (on screen: note + print button; in print: note only) */}
               <div className="bg-muted/30 border-t border-border/70 p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground print:bg-white print:border-t print:border-black/10 print:p-0 print:pt-6 print:text-gray-500">
-                <p>Thank you for shopping with Torque Toyzz! For questions, email support@torquetoyzz.com</p>
+                <p>
+                  Thank you for shopping with Torque Toyzz! For questions, email support@torquetoyzz.com
+                  {whatsappNumber ? ` or WhatsApp ${whatsappNumber}` : ""}
+                </p>
                 <Button
                   size="sm"
                   onClick={() => window.print()}
