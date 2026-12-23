@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { upload } from '@config/cloudinary.config.ts';
+import { upload } from '@config/cloudreve.config.ts';
 import { parseUserUpload } from '@core/middlewares/uploadparser.middleware.ts';
 import { authMiddleware } from '@core/middlewares/auth.middleware.js';
 import { zodValidate } from '@core/middlewares/zod.validator.js';

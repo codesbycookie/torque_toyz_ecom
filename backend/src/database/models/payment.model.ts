@@ -2,8 +2,38 @@ import mongoose, { Schema, Document, Model, Types } from "mongoose";
 
 export type PaymentStatus = "created" | "paid" | "failed" | "refunded" | "cancelled";
 
+export interface ICheckoutSnapshot {
+  user: Types.ObjectId;
+  items: {
+    product: Types.ObjectId;
+    name: string;
+    image: string;
+    price: number;
+    weight: number;
+    quantity: number;
+  }[];
+  shipping_address: {
+    door?: string;
+    street?: string;
+    city?: string;
+    state: Types.ObjectId;
+    pincode: number;
+  };
+  pricing: {
+    subtotal: number;
+    tax: number;
+    platform_fee?: number;
+    total_weight: number;
+    shipping_cost: number;
+    is_free_delivery?: boolean;
+    total: number;
+  };
+  clear_cart?: boolean;
+}
+
 export interface IPayment extends Document {
-  order: Types.ObjectId;
+  order?: Types.ObjectId;
+  user?: Types.ObjectId;
   razorpay_order_id: string;
   razorpay_payment_id?: string;
   razorpay_signature?: string;
@@ -11,6 +41,7 @@ export interface IPayment extends Document {
   currency: string;
   status: PaymentStatus;
   failure_reason?: string;
+  checkout_snapshot?: ICheckoutSnapshot;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -21,7 +52,8 @@ export interface IPaymentModel extends Model<IPayment> {
 
 const PaymentSchema = new Schema<IPayment, IPaymentModel>(
   {
-    order: { type: Schema.Types.ObjectId, ref: "Order", required: true },
+    order: { type: Schema.Types.ObjectId, ref: "Order", required: false },
+    user: { type: Schema.Types.ObjectId, ref: "User", required: false },
     razorpay_order_id: { type: String, required: true, unique: true },
     razorpay_payment_id: { type: String },
     razorpay_signature: { type: String },
@@ -33,11 +65,13 @@ const PaymentSchema = new Schema<IPayment, IPaymentModel>(
       default: "created",
     },
     failure_reason: { type: String },
+    checkout_snapshot: { type: Schema.Types.Mixed, default: undefined },
   },
   { timestamps: true },
 );
 
 PaymentSchema.index({ order: 1 });
+PaymentSchema.index({ user: 1, createdAt: -1 });
 
 PaymentSchema.statics.findByRazorpayOrderId = async function (
   razorpay_order_id: string,

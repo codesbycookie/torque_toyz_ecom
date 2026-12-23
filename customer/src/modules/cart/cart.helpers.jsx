@@ -306,10 +306,15 @@ export function useCheckoutSession({ cart, locations: locationModule, payments, 
         },
         paymentsModule: payments,
         onSuccess: (order) => {
-          navigate(`/orders/${order._id || order.id}`);
+          const orderId = order?._id || order?.id;
+          if (orderId) {
+            navigate(`/orders/${orderId}`);
+          } else {
+            navigate("/orders");
+          }
         },
-        onPendingOnline: (order) => {
-          navigate(`/orders/${order._id || order.id}`);
+        onPendingOnline: () => {
+          // Do not navigate away on failed/cancelled online payment since no order was created
         },
       })
     );
