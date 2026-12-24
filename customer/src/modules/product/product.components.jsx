@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/core/contexts/auth.context";
 import { Badge } from "@/components/ui/badge";
@@ -323,7 +323,7 @@ export function CartQuantityControl({
 }
 
 // ─── Vertical Product List Card (shadcn style) ──────────────
-export function ProductListCard({
+export const ProductListCard = memo(function ProductListCard({
   product: rawProduct,
   onAddToCart,
   onToggleWishlist,
@@ -520,9 +520,9 @@ export function ProductListCard({
       </CardContent>
     </Card>
   );
-}
+});
 // ─── Amazon-Style Product Grid Card ─────────────────────────
-export function AmazonProductCard({
+export const AmazonProductCard = memo(function AmazonProductCard({
   product: rawProduct,
   onAddToCart,
   onToggleWishlist,
@@ -721,7 +721,7 @@ export function AmazonProductCard({
       </div>
     </div>
   );
-}
+});
 
 // ─── Amazon-Style Product Grid ──────────────────────────────
 export function AmazonProductGrid({

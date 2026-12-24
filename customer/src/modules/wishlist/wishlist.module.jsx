@@ -47,8 +47,26 @@ export const useWishlistModule = () => {
   const removeProduct = (productId, options) => crud.removeProduct(productId, options);
   const clear = () => crud.clear();
 
-  const toggle = (product, isWishlisted) =>
-    isWishlisted ? removeProduct(product._id || product.id) : addProduct(product._id || product.id);
+  const toggle = async (product, currentlyWishlisted) => {
+    const prodId = String(product?._id || product?.id || product || "");
+    if (!prodId) return;
+
+    const prevList = useWishlistStore.getState().list || [];
+    const nextList = currentlyWishlisted
+      ? prevList.filter((p) => String(p?._id || p?.id || p) !== prodId)
+      : [...prevList, typeof product === "object" ? product : { _id: prodId }];
+
+    useWishlistStore.setState({ list: nextList });
+
+    try {
+      return currentlyWishlisted
+        ? await removeProduct(prodId)
+        : await addProduct(prodId);
+    } catch (err) {
+      useWishlistStore.setState({ list: prevList });
+      throw err;
+    }
+  };
 
   const isWishlisted = (productId) => {
     const cleanId = String(productId?._id || productId?.id || productId || "");
