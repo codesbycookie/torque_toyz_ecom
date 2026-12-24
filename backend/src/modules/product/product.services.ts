@@ -6,9 +6,16 @@ import { Role } from '@typings/auth.types.js';
 import { UPDATE_OPTIONS, SOFT_DELETE, RETRIEVE, getVisibility } from './product.constants.ts';
 import { enhanceProduct } from './product.utils.ts';
 import { productFilterConfig } from './product.filterconfig.ts';
+import { appCache, CACHE_KEYS } from '@core/utils/cache.util.ts';
+
+const invalidateProductCaches = () => {
+  appCache.delByPrefix('products:list:');
+  appCache.del(CACHE_KEYS.homePublic);
+};
 
 export const createProduct = async (data: CreateProductPayload) => {
   const product = await new Product(data).save();
+  invalidateProductCaches();
   return enhanceProduct(product);
 };
 
@@ -41,17 +48,27 @@ export const getAllProducts = async (queries: Record<string, unknown>, role?: Ro
     rawQuery.stock = { $lte: threshold };
   }
 
-  return dynamicFilter(Product, productFilterConfig, queries, {
-    visibility: getVisibility(role),
-    rawQuery,
-    forcePopulate: [
-      {
-        path: 'reviews',
-        match: { deleted: false, active: true },
-        options: { sort: { createdAt: -1 } },
-      },
-    ],
-  });
+  const visibility = getVisibility(role);
+  const runQuery = () =>
+    dynamicFilter(Product, productFilterConfig, queries, {
+      visibility,
+      rawQuery,
+      forcePopulate: [
+        {
+          path: 'reviews',
+          select: 'rating',
+          match: { deleted: false, active: true },
+          options: { sort: { createdAt: -1 } },
+        },
+      ],
+    });
+
+  if (visibility === 'active-only') {
+    const cacheKey = `products:list:${JSON.stringify(queries)}`;
+    return appCache.getOrSet(cacheKey, 30_000, runQuery);
+  }
+
+  return runQuery();
 };
 
 export const getProductById = async (id: string) => {
@@ -73,24 +90,28 @@ export const updateProduct = async (id: string, data: UpdateProductPayload) => {
   }
   const updated = await Product.findByIdAndUpdate(id, data, UPDATE_OPTIONS);
   if (!updated) return null;
+  invalidateProductCaches();
   return enhanceProduct(updated);
 };
 
 export const removeProduct = async (id: string) => {
   const removed = await Product.findByIdAndUpdate(id, SOFT_DELETE, { new: true });
   if (!removed) return null;
+  invalidateProductCaches();
   return enhanceProduct(removed);
 };
 
 export const retrieveProduct = async (id: string) => {
   const retrieved = await Product.findByIdAndUpdate(id, RETRIEVE, { new: true });
   if (!retrieved) return null;
+  invalidateProductCaches();
   return enhanceProduct(retrieved);
 };
 
 export const eraseProduct = async (id: string) => {
   const erased = await Product.findByIdAndDelete(id);
   if (!erased) return null;
+  invalidateProductCaches();
   return enhanceProduct(erased);
 };
 

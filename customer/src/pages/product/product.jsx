@@ -731,7 +731,7 @@ export default function ProductsPage() {
             </div>
 
             {/* Products Render Area */}
-            {loading.getAll ? (
+            {loading.getAll && list.length === 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
                 {Array.from({ length: pageSize }).map((_, i) => (
                   <AmazonProductCardSkeleton key={i} />
@@ -761,7 +761,12 @@ export default function ProductsPage() {
               <>
                 {viewMode === "grid" ? (
                   /* Amazon Grid Type Structure (driven 100% by backend data) */
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
+                  <div
+                    className={cn(
+                      "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5 transition-opacity duration-150",
+                      loading.getAll && "opacity-60 pointer-events-none"
+                    )}
+                  >
                     {list.map((product) => (
                       <AmazonProductCard
                         key={product._id}
@@ -777,7 +782,12 @@ export default function ProductsPage() {
                   </div>
                 ) : (
                   /* Amazon Horizontal List View (Alternative toggle) */
-                  <div className="border border-border/80 rounded-xl overflow-hidden bg-card divide-y divide-border/60">
+                  <div
+                    className={cn(
+                      "border border-border/80 rounded-xl overflow-hidden bg-card divide-y divide-border/60 transition-opacity duration-150",
+                      loading.getAll && "opacity-60 pointer-events-none"
+                    )}
+                  >
                     {list.map((product) => (
                       <ProductListCard
                         key={product._id}
