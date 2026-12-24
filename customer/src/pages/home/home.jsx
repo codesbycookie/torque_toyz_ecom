@@ -174,6 +174,8 @@ export default function Home() {
             <img
               src={optimizeImageUrl(currentSlide.image, { width: 1600 })}
               alt={currentSlide.title}
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-full object-cover object-center transition-transform duration-1000 scale-100"
             />
             {/* Horizontal gradient: deep black on the left for maximum text contrast, fading smoothly on the right */}
