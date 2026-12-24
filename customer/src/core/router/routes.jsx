@@ -1,10 +1,10 @@
 import { lazy } from "react";
+import Home from "@/pages/home/home";
 
 const Login = lazy(() => import("@/pages/login/login"));
 const Register = lazy(() => import("@/pages/register/register"));
 const ForgotPassword = lazy(() => import("@/pages/forgot-password/forgot-password"));
 const ProductDetail = lazy(() => import("@/pages/product-detail/product-detail"));
-const Home = lazy(() => import("@/pages/home/home"));
 const Product = lazy(() => import("@/pages/product/product"));
 const Profile = lazy(() => import("@/pages/profile/profile"));
 const Wishlist = lazy(() => import("@/pages/wishlist/wishlist"));

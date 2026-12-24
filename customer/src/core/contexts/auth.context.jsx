@@ -14,7 +14,6 @@ import { flushSync } from "react-dom";
 import { uiRef } from "../bridge/ui.ref";
 import { toast } from "sonner";
 import handleApiError from "../errors/error.handler";
-import AppLoader from "@/components/global/loader";
 
 const AuthContext = createContext();
 
@@ -264,7 +263,7 @@ export const AuthProvider = ({ children }) => {
         setUser,
       }}
     >
-      {loading ? <AppLoader /> : children}
+      {children}
     </AuthContext.Provider>
   );
 };
