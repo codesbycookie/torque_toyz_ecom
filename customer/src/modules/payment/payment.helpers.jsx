@@ -42,15 +42,16 @@ export const startRazorpayPayment = async ({
       handler: async function (response) {
         paymentHandled = true;
         try {
+          let verifyRes = response;
           if (verifyPaymentFn) {
-            await verifyPaymentFn({
+            verifyRes = await verifyPaymentFn({
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
             });
           }
-          if (onSuccess) await onSuccess(response);
-          resolve(response);
+          if (onSuccess) await onSuccess(verifyRes);
+          resolve(verifyRes);
         } catch (err) {
           if (onFailure) onFailure(err);
           reject(err);

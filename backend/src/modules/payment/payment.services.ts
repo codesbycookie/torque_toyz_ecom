@@ -1,10 +1,15 @@
 import crypto from 'crypto';
-import Payment from '@db/models/payment.model.ts';
+import { Types } from 'mongoose';
+import Payment, { ICheckoutSnapshot, IPayment } from '@db/models/payment.model.ts';
 import Order from '@db/models/order.model.ts';
+import Product from '@db/models/product.model.ts';
+import Cart from '@db/models/cart.model.ts';
 import { ApiError } from '@core/errors/api.error.ts';
 import { razorpayInstance, toPaise, toRupees } from '@config/razorpay.config.ts';
 import { dynamicFilter } from '@core/constants/dynamicfilter.constant.ts';
 import { isAdminRole } from '@core/middlewares/access.middleware.ts';
+import { enhanceOrder } from '@modules/order/order.util.ts';
+import { appCache, CACHE_KEYS } from '@core/utils/cache.util.ts';
 import { paymentFilterConfig } from './payment.filterconfig.ts';
 
 export function timingSafeEqualHex(expectedHex: string, receivedHex: string): boolean {
@@ -133,6 +138,202 @@ export const getAllPayments = async (queries: Record<string, unknown>, role?: st
   });
 };
 
+export const initiateCartPaymentSession = async (snapshot: ICheckoutSnapshot) => {
+  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+    throw new ApiError(
+      500,
+      'Razorpay API credentials (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET) are missing or not configured.'
+    );
+  }
+
+  const calculatedPaise = toPaise(snapshot.pricing.total);
+  const amountInPaise = Math.max(calculatedPaise, 100);
+
+  let razorpayOrder;
+  try {
+    razorpayOrder = await razorpayInstance.orders.create({
+      amount: amountInPaise,
+      currency: 'INR',
+      receipt: `rcpt_${Date.now()}`,
+      notes: { userId: String(snapshot.user) },
+    });
+  } catch (err: any) {
+    const errorDesc =
+      err?.error?.description || err?.message || 'Failed to create payment order with gateway';
+    throw new ApiError(400, `Payment gateway error: ${errorDesc}`);
+  }
+
+  await Payment.create({
+    user: snapshot.user,
+    razorpay_order_id: razorpayOrder.id,
+    amount: snapshot.pricing.total,
+    currency: 'INR',
+    status: 'created',
+    checkout_snapshot: snapshot,
+  });
+
+  return {
+    key_id: process.env.RAZORPAY_KEY_ID,
+    razorpay_order_id: razorpayOrder.id,
+    amount: razorpayOrder.amount,
+    currency: razorpayOrder.currency,
+  };
+};
+
+const finalizePaidPayment = async (
+  payment: IPayment,
+  razorpay_payment_id: string,
+  razorpay_signature: string | undefined,
+  note: string
+) => {
+  // Atomically claim transition to 'paid' so concurrent /verify + webhook never create duplicate orders
+  const claimed = await Payment.findOneAndUpdate(
+    { _id: payment._id, status: { $ne: 'paid' } },
+    {
+      $set: {
+        status: 'paid',
+        razorpay_payment_id,
+        ...(razorpay_signature ? { razorpay_signature } : {}),
+      },
+    },
+    { new: true }
+  );
+
+  if (!claimed) {
+    // Already processed by another request (e.g. webhook beat /verify)
+    const existing = await Payment.findById(payment._id);
+    const existingOrder = existing?.order ? await Order.findById(existing.order) : null;
+    return {
+      verified: true,
+      order: existing?.order,
+      ...(existingOrder ? { order_details: await enhanceOrder(existingOrder) } : {}),
+    };
+  }
+
+  // Case 1: Pre-existing order linked to this payment
+  if (claimed.order) {
+    await Order.updateStatus(claimed.order, 'confirmed', note);
+    const updatedOrder = await Order.findByIdAndUpdate(
+      claimed.order,
+      {
+        $set: {
+          'payment.status': 'paid',
+          'payment.transaction_id': razorpay_payment_id,
+          'payment.razorpay_order_id': claimed.razorpay_order_id,
+        },
+      },
+      { new: true }
+    );
+    return {
+      verified: true,
+      order: claimed.order,
+      ...(updatedOrder ? { order_details: await enhanceOrder(updatedOrder) } : {}),
+    };
+  }
+
+  // Case 2: Deferred online checkout — create Order ONLY now that payment succeeded
+  const snapshot = claimed.checkout_snapshot;
+  if (!snapshot || !snapshot.items || snapshot.items.length === 0) {
+    throw new ApiError(400, 'Checkout session data is missing for this payment');
+  }
+
+  const sortedItems = [...snapshot.items].sort((a, b) =>
+    String(a.product).localeCompare(String(b.product))
+  );
+  const reserved: { product: Types.ObjectId; quantity: number }[] = [];
+  let createdOrder: any;
+
+  try {
+    for (const item of sortedItems) {
+      const updated = await Product.findOneAndUpdate(
+        {
+          _id: item.product,
+          active: true,
+          deleted: false,
+          stock: { $gte: item.quantity },
+        },
+        { $inc: { stock: -item.quantity } },
+        { new: true }
+      );
+      if (!updated) {
+        throw new ApiError(
+          409,
+          `Item "${item.name}" went out of stock during payment. Please contact support for a refund.`
+        );
+      }
+      reserved.push({ product: new Types.ObjectId(item.product), quantity: item.quantity });
+    }
+
+    createdOrder = await new Order({
+      user: new Types.ObjectId(snapshot.user),
+      items: snapshot.items.map((i) => ({
+        product: new Types.ObjectId(i.product),
+        name: i.name,
+        image: i.image,
+        price: i.price,
+        weight: i.weight,
+        quantity: i.quantity,
+      })),
+      shipping_address: {
+        ...snapshot.shipping_address,
+        state: new Types.ObjectId(snapshot.shipping_address.state),
+      },
+      pricing: snapshot.pricing,
+      payment: {
+        method: 'online',
+        status: 'paid',
+        transaction_id: razorpay_payment_id,
+        razorpay_order_id: claimed.razorpay_order_id,
+      },
+      status: 'confirmed',
+      status_history: [
+        { status: 'placed', timestamp: new Date() },
+        { status: 'confirmed', timestamp: new Date(), note },
+      ],
+    }).save();
+  } catch (err) {
+    if (reserved.length > 0) {
+      await Promise.all(
+        reserved.map((r) => Product.findByIdAndUpdate(r.product, { $inc: { stock: r.quantity } }))
+      );
+    }
+    throw err;
+  }
+
+  claimed.order = createdOrder._id;
+  await claimed.save();
+
+  if (snapshot.clear_cart) {
+    await Cart.findOneAndUpdate(
+      { user: new Types.ObjectId(snapshot.user) },
+      {
+        $set: {
+          items: [],
+          shipping_address: undefined,
+          pricing: {
+            subtotal: 0,
+            tax: 0,
+            platform_fee: 0,
+            total_weight: 0,
+            shipping_cost: 0,
+            is_free_delivery: false,
+            total: 0,
+          },
+        },
+      }
+    );
+  }
+
+  appCache.del(CACHE_KEYS.homePublic);
+
+  const enhanced = await enhanceOrder(createdOrder);
+  return {
+    verified: true,
+    order: createdOrder._id,
+    order_details: enhanced,
+  };
+};
+
 export const verifyPayment = async (
   razorpay_order_id: string,
   razorpay_payment_id: string,
@@ -143,9 +344,12 @@ export const verifyPayment = async (
   if (!payment) throw new ApiError(404, 'Payment not found');
 
   if (requester && !isAdminRole(requester.role)) {
-    const order = await Order.findById(payment.order).select('user').lean();
-    const orderOwnerId = order?.user ? String(order.user) : '';
-    if (!requester.id || orderOwnerId !== String(requester.id)) {
+    let ownerId = payment.user ? String(payment.user) : '';
+    if (!ownerId && payment.order) {
+      const order = await Order.findById(payment.order).select('user').lean();
+      ownerId = order?.user ? String(order.user) : '';
+    }
+    if (!requester.id || ownerId !== String(requester.id)) {
       throw new ApiError(403, 'You do not have permission to verify payment for this order', 'FORBIDDEN');
     }
   }
@@ -161,29 +365,22 @@ export const verifyPayment = async (
     payment.status = 'failed';
     payment.failure_reason = 'Signature verification failed';
     await payment.save();
-    await Order.findByIdAndUpdate(payment.order, {
-      $set: {
-        'payment.status': 'failed',
-      },
-    });
+    if (payment.order) {
+      await Order.findByIdAndUpdate(payment.order, {
+        $set: {
+          'payment.status': 'failed',
+        },
+      });
+    }
     throw new ApiError(400, 'Payment verification failed');
   }
 
-  payment.razorpay_payment_id = razorpay_payment_id;
-  payment.razorpay_signature = razorpay_signature;
-  payment.status = 'paid';
-  await payment.save();
-
-  await Order.updateStatus(payment.order, 'confirmed', 'Payment received via Razorpay');
-  await Order.findByIdAndUpdate(payment.order, {
-    $set: {
-      'payment.status': 'paid',
-      'payment.transaction_id': razorpay_payment_id,
-      'payment.razorpay_order_id': razorpay_order_id,
-    },
-  });
-
-  return { verified: true, order: payment.order };
+  return finalizePaidPayment(
+    payment,
+    razorpay_payment_id,
+    razorpay_signature,
+    'Payment received via Razorpay'
+  );
 };
 
 
@@ -273,14 +470,7 @@ export const handleWebhookEvent = async (event: string, payload: any) => {
 
     if (payment.status === 'paid') return; // already processed, idempotent no-op
 
-    payment.razorpay_payment_id = razorpayPaymentId;
-    payment.status = 'paid';
-    await payment.save();
-
-    await Order.updateStatus(payment.order, 'confirmed', 'Payment confirmed via webhook');
-    await Order.findByIdAndUpdate(payment.order, {
-      $set: { 'payment.status': 'paid', 'payment.transaction_id': razorpayPaymentId },
-    });
+    await finalizePaidPayment(payment, razorpayPaymentId, undefined, 'Payment confirmed via webhook');
   }
 
   if (event === 'payment.failed') {
@@ -294,9 +484,11 @@ export const handleWebhookEvent = async (event: string, payload: any) => {
     payment.failure_reason = payload?.payment?.entity?.error_description ?? 'Payment failed';
     await payment.save();
 
-    await Order.findByIdAndUpdate(payment.order, {
-      $set: { 'payment.status': 'failed' },
-    });
+    if (payment.order) {
+      await Order.findByIdAndUpdate(payment.order, {
+        $set: { 'payment.status': 'failed' },
+      });
+    }
   }
 
   if (event === 'refund.processed') {

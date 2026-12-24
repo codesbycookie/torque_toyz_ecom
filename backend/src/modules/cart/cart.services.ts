@@ -10,7 +10,7 @@ import { appCache, CACHE_KEYS } from "@core/utils/cache.util.ts";
 import { getShippingSlab } from "@modules/order/order.services.ts";
 import { enhanceCart } from "./cart.util.ts";
 import { enhanceOrder } from "@modules/order/order.util.ts";
-import { createPaymentOrder } from "@modules/payment/payment.services.ts";
+import { createPaymentOrder, initiateCartPaymentSession } from "@modules/payment/payment.services.ts";
 
 export const recalculateCartPricing = async (cart: any) => {
   let subtotal = 0;
@@ -315,7 +315,72 @@ export const checkoutCart = async (
     cartRaw.pricing.total = Math.round((cartRaw.pricing.subtotal + (cartRaw.pricing.tax || 0) + (cartRaw.pricing.platform_fee || 0)) * 100) / 100;
   }
 
-  // Atomically reserve stock with $gte guard in deterministic product-ID order
+  // For online payments: DO NOT create an Order, deduct stock, or clear the cart yet.
+  // Only create a Razorpay payment session with a checkout snapshot; the Order is created
+  // exclusively after payment verification succeeds (or via payment.captured webhook).
+  if (data.payment_method === "online") {
+    const productIds = cartRaw.items.map((i: any) => i.product);
+    const liveProducts = await Product.find(
+      { _id: { $in: productIds }, active: true, deleted: false },
+      "name stock"
+    ).lean();
+
+    for (const item of cartRaw.items) {
+      const p = liveProducts.find((lp: any) => String(lp._id) === String(item.product));
+      if (!p || p.stock < item.quantity) {
+        throw new ApiError(400, `Insufficient stock for ${item.name}`);
+      }
+    }
+
+    const snapshotItems = cartRaw.items.map((i: any) => ({
+      product: i.product,
+      name: i.name,
+      image: i.image,
+      price: i.price,
+      weight: i.weight,
+      quantity: i.quantity,
+    }));
+
+    const pricingSnapshot = {
+      subtotal: cartRaw.pricing.subtotal,
+      tax: cartRaw.pricing.tax || 0,
+      platform_fee: cartRaw.pricing.platform_fee || 0,
+      total_weight: cartRaw.pricing.total_weight,
+      shipping_cost: cartRaw.pricing.shipping_cost,
+      is_free_delivery: Boolean(cartRaw.pricing.is_free_delivery),
+      total: cartRaw.pricing.total,
+    };
+
+    const razorpayData = await initiateCartPaymentSession({
+      user: new Types.ObjectId(userId),
+      items: snapshotItems,
+      shipping_address: {
+        door: cartRaw.shipping_address.door,
+        street: cartRaw.shipping_address.street,
+        city: cartRaw.shipping_address.city,
+        state: cartRaw.shipping_address.state,
+        pincode: cartRaw.shipping_address.pincode,
+      },
+      pricing: pricingSnapshot,
+      clear_cart: true,
+    });
+
+    return {
+      pending_payment: true,
+      pricing: pricingSnapshot,
+      razorpay: razorpayData,
+      payment: {
+        method: "online",
+        status: "pending",
+        razorpay_order_id: razorpayData.razorpay_order_id,
+        key_id: razorpayData.key_id,
+        amount: razorpayData.amount,
+        currency: razorpayData.currency,
+      },
+    };
+  }
+
+  // COD flow: Atomically reserve stock with $gte guard in deterministic product-ID order
   // to prevent race-condition overselling under concurrent cart checkouts.
   const sortedItems = [...cartRaw.items].sort((a: any, b: any) =>
     String(a.product).localeCompare(String(b.product))

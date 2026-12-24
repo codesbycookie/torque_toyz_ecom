@@ -11,6 +11,11 @@ type ENVTYPE = {
   CLOUDINARY_CLOUD_NAME: string | undefined;
   CLOUDINARY_API_KEY: string | undefined;
   CLOUDINARY_API_SECRET: string | undefined;
+  CLOUDREVE_WEBDAV_URL: string | undefined;
+  CLOUDREVE_USERNAME: string | undefined;
+  CLOUDREVE_PASSWORD: string | undefined;
+  CLOUDREVE_PUBLIC_URL: string | undefined;
+  PUBLIC_API_URL: string | undefined;
   EMAILJS_SERVICE_ID: string | undefined;
   EMAILJS_TEMPLATE_ID: string | undefined;
   EMAILJS_PUBLIC_KEY: string | undefined;
@@ -26,6 +31,11 @@ export const ENV: ENVTYPE = {
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
+  CLOUDREVE_WEBDAV_URL: process.env.CLOUDREVE_WEBDAV_URL,
+  CLOUDREVE_USERNAME: process.env.CLOUDREVE_USERNAME,
+  CLOUDREVE_PASSWORD: process.env.CLOUDREVE_PASSWORD,
+  CLOUDREVE_PUBLIC_URL: process.env.CLOUDREVE_PUBLIC_URL,
+  PUBLIC_API_URL: process.env.PUBLIC_API_URL,
   EMAILJS_SERVICE_ID: process.env.EMAILJS_SERVICE_ID || 'service_6c4rj3o',
   EMAILJS_TEMPLATE_ID: process.env.EMAILJS_TEMPLATE_ID || '',
   EMAILJS_PUBLIC_KEY: process.env.EMAILJS_PUBLIC_KEY || 'uYySZeyRILTzH3PM7',

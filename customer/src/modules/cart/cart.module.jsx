@@ -99,7 +99,10 @@ export const useCartModule = (exported) => {
   const clearCart = () => crud.clear();
 
   const checkoutDraft = (payment_method, shipping_address) => {
-    return crud.checkout({ payment_method, shipping_address });
+    return crud.checkout(
+      { payment_method, shipping_address },
+      { __options: { toast: false } }
+    );
   };
 
   // ─── High-Level Checkout Orchestrator ─────────────────────────────────────
@@ -111,36 +114,44 @@ export const useCartModule = (exported) => {
     onSuccess,
     onPendingOnline,
   }) => {
-    // 1. Create order draft via CRUD checkout (error handled by crudFactory)
+    // 1. Initiate Razorpay payment session (no Order is created until payment succeeds)
     const res = await checkoutDraft("online", address);
     if (!res) return null;
 
     // 2. Online payment via Razorpay
     const pm = paymentsModule || exported?.payments || exported?.payment;
     if (!pm?.payOrder) {
-      toast.info("Order placed. You can complete payment from your Orders page.");
-      if (onPendingOnline) await onPendingOnline(res);
-      return res;
+      toast.error("Payment gateway is unavailable. Please try again.");
+      return null;
     }
 
-    await pm.payOrder({
-      order: res,
-      orderId: res._id || res.id,
-      rzpOrder: res.razorpay || res.payment,
-      prefill,
-      onSuccess: async () => {
-        toast.success("Payment successful!");
-        if (onSuccess) await onSuccess(res);
-      },
-      onFailure: (err) => {
-        toast.error(err?.message || "Payment rejected. You can complete this order from your Orders page.");
-        if (onPendingOnline) onPendingOnline(res);
-      },
-      onDismiss: () => {
-        toast.info("Payment pending. You can complete this order anytime from your Orders page.");
-        if (onPendingOnline) onPendingOnline(res);
-      },
-    });
+    try {
+      await pm.payOrder({
+        order: res,
+        orderId: res._id || res.id,
+        rzpOrder: res.razorpay || res.payment,
+        prefill,
+        onSuccess: async (verifyRes) => {
+          toast.success("Payment successful! Order confirmed.");
+          await fetchCart();
+          const createdOrder =
+            verifyRes?.order_details ||
+            (verifyRes?.order ? { _id: verifyRes.order } : res);
+          if (onSuccess) await onSuccess(createdOrder);
+        },
+        onFailure: (err) => {
+          toast.error(err?.message || "Payment failed. No order was created. Please try again.");
+          if (onPendingOnline && (res?._id || res?.id)) onPendingOnline(res);
+        },
+        onDismiss: () => {
+          toast.info("Payment cancelled. No order was created — your cart is still saved.");
+          if (onPendingOnline && (res?._id || res?.id)) onPendingOnline(res);
+        },
+      });
+    } catch {
+      // Failure toast already handled in onFailure; stay on checkout page
+      return null;
+    }
 
     return res;
   };
