@@ -16,6 +16,7 @@ const loadPublicHomeData = async () => {
         .populate('category', 'name slug')
         .populate({
           path: 'reviews',
+          select: 'rating',
           match: { deleted: false, active: true },
         })
         .sort({ createdAt: -1 })
@@ -59,7 +60,11 @@ export const getHomePageData = async (userId?: string) => {
   const [publicData, wishlist, userRecommendations] = await Promise.all([
     appCache.getOrSet(CACHE_KEYS.homePublic, CACHE_TTL.HOME_MS, loadPublicHomeData),
     userId ? Wishlist.findOne({ user: userId }).select('products').lean() : Promise.resolve(null),
-    userId ? getRecommendations({ userId, limit: 12 }) : Promise.resolve(null),
+    userId
+      ? appCache.getOrSet(`home:recs:${userId}`, 30_000, () =>
+          getRecommendations({ userId, limit: 12 })
+        )
+      : Promise.resolve(null),
   ]);
 
   const {

@@ -30,23 +30,43 @@ export const getRecommendations = async (params: RecommendationQuery) => {
     });
   }
 
-  // Exclude active cart products for logged-in user
-  if (userId && mongoose.isValidObjectId(userId)) {
-    const userCart = await Cart.findOne({ user: userId, deleted: false, active: true });
-    if (userCart?.items?.length) {
-      userCart.items.forEach((item: any) => {
-        if (item.product) excludeIds.push(item.product.toString());
-      });
-    }
+  // Fetch user context (cart, wishlist, recent orders) and targetProduct in parallel
+  const validUserId = userId && mongoose.isValidObjectId(userId) ? userId : null;
+  const validProductId = productId && mongoose.isValidObjectId(productId) ? productId : null;
+
+  const [userCart, userWishlist, userOrders, targetProduct] = await Promise.all([
+    validUserId
+      ? Cart.findOne({ user: validUserId, deleted: false, active: true })
+          .select('items.product')
+          .lean()
+      : Promise.resolve(null),
+    validUserId
+      ? Wishlist.findOne({ user: validUserId }).select('products').lean()
+      : Promise.resolve(null),
+    validUserId
+      ? Order.find({ user: validUserId })
+          .select('items.product')
+          .sort({ createdAt: -1 })
+          .limit(10)
+          .lean()
+      : Promise.resolve([]),
+    validProductId
+      ? Product.findOne({ _id: validProductId, deleted: false })
+          .select('category')
+          .lean()
+      : Promise.resolve(null),
+  ]);
+
+  if (userCart?.items?.length) {
+    userCart.items.forEach((item: any) => {
+      if (item.product) excludeIds.push(item.product.toString());
+    });
   }
 
   // 1. Identify target category if productId or category provided
   let targetCategoryId = category;
-  if (productId && mongoose.isValidObjectId(productId)) {
-    const targetProduct = await Product.findOne({ _id: productId, deleted: false });
-    if (targetProduct && targetProduct.category) {
-      targetCategoryId = targetCategoryId || targetProduct.category.toString();
-    }
+  if (targetProduct?.category) {
+    targetCategoryId = targetCategoryId || targetProduct.category.toString();
   }
 
   const recommendations: any[] = [];
@@ -79,6 +99,7 @@ export const getRecommendations = async (params: RecommendationQuery) => {
       .populate('category', 'name slug')
       .populate({
         path: 'reviews',
+        select: 'rating',
         match: { deleted: false, active: true },
       })
       .sort({ stock: -1, createdAt: -1 })
@@ -89,16 +110,15 @@ export const getRecommendations = async (params: RecommendationQuery) => {
   }
 
   // 3. User History / Preference Matching (Personalized)
-  if (userId && mongoose.isValidObjectId(userId) && recommendations.length < limit) {
-    const userWishlist = await Wishlist.findOne({ user: userId }).lean();
-    const userOrders = await Order.find({ user: userId }).limit(10).lean();
-
+  if (validUserId && recommendations.length < limit) {
     const userCatIds = new Set<string>();
     if (userWishlist?.products?.length) {
-      const wishedProducts = await Product.find({ _id: { $in: userWishlist.products } }).lean();
+      const wishedProducts = await Product.find({ _id: { $in: userWishlist.products } })
+        .select('category')
+        .lean();
       wishedProducts.forEach((p) => p.category && userCatIds.add(p.category.toString()));
     }
-    userOrders.forEach((o) => {
+    (userOrders || []).forEach((o: any) => {
       o.items?.forEach((item: any) => {
         if (item.product) seenIds.add(item.product.toString());
       });
@@ -113,6 +133,7 @@ export const getRecommendations = async (params: RecommendationQuery) => {
         .populate('category', 'name slug')
         .populate({
           path: 'reviews',
+          select: 'rating',
           match: { deleted: false, active: true },
         })
         .sort({ createdAt: -1 })
@@ -132,6 +153,7 @@ export const getRecommendations = async (params: RecommendationQuery) => {
       .populate('category', 'name slug')
       .populate({
         path: 'reviews',
+        select: 'rating',
         match: { deleted: false, active: true },
       })
       .sort({ stock: -1, createdAt: -1 })
