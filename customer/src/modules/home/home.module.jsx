@@ -20,8 +20,8 @@ export const useHomeModule = (exported) => {
     getRole: () => null,
   });
 
-  const fetchHomeData = async (options = {}) => {
-    const { force = false } = options;
+  const fetchHomeData = async (options) => {
+    const { force = false } = options || {};
 
     const currentData = useHomeStore.getState().data;
     const hasData =

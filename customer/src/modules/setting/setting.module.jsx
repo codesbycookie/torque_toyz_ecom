@@ -37,7 +37,8 @@ export const useSettingModule = (exported) => {
     getRole: () => null,
   });
 
-  const fetchPublic = async ({ force = false } = {}) => {
+  const fetchPublic = async (options) => {
+    const { force = false } = options || {};
     const cached = useSettingStore.getState().current;
     const isFresh = Date.now() - lastSettingsFetchTime < SETTINGS_CACHE_TTL_MS;
     if (!force && cached && Object.keys(cached).length > 0 && isFresh) {
