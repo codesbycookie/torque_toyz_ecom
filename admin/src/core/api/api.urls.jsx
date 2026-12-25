@@ -77,6 +77,14 @@ const apiurls = {
       method: "patch",
       url: (id) => `${base_url}/categories/${id}/active-status`,
     },
+    retrieve: {
+      method: "put",
+      url: (id) => `${base_url}/categories/${id}/retrieve`,
+    },
+    erase: {
+      method: "delete",
+      url: (id) => `${base_url}/categories/${id}/erase`,
+    },
   },
 
   locations: {

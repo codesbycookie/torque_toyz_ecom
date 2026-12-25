@@ -58,13 +58,10 @@ export const useCategoryModule = (exported) => {
     });
   };
 
-  // NOTE: your categories api object has no `erase` or `retrieve` endpoints
-  // (unlike branches/products). These are stubbed via `edit` for now —
-  // add dedicated endpoints if you want true hard-delete / soft-restore.
   const openErase = (id) => {
     return openModal(modals.erase, {
       id,
-      submitFn: (id) => crud.delete(id),
+      submitFn: (id) => crud.erase(id),
       exported,
     });
   };
@@ -72,8 +69,7 @@ export const useCategoryModule = (exported) => {
   const openRetrieve = (id) => {
     return openModal(modals.retrieve, {
       id,
-      submitFn: (id) =>
-        crud.setActiveStatus(id, { deleted: false, active: true, deletedAt: null }),
+      submitFn: (id) => crud.retrieve(id),
       exported,
     });
   };
