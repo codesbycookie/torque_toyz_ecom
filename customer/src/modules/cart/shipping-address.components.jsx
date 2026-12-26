@@ -676,6 +676,7 @@ export function SavedAddressCard({
   onDelete,
   locations = [],
   showDeliverability = false,
+  selectable = true,
 }) {
   const loc =
     locations.find((l) => String(l._id) === String(address?.state)) ||
@@ -691,10 +692,11 @@ export function SavedAddressCard({
 
   return (
     <div
-      onClick={() => onSelect(address)}
+      onClick={selectable && onSelect ? () => onSelect(address) : undefined}
       className={cn(
-        "relative rounded-xl border p-4.5 transition-all cursor-pointer flex flex-col justify-between gap-3 text-left group",
-        isSelected
+        "relative rounded-xl border p-4.5 transition-all flex flex-col justify-between gap-3 text-left group",
+        selectable && "cursor-pointer",
+        selectable && isSelected
           ? showDeliverability && !isDeliverable
             ? "border-destructive bg-destructive/5 ring-1.5 ring-destructive shadow-xs"
             : "border-primary bg-primary/5 ring-1.5 ring-primary shadow-xs"
@@ -705,18 +707,20 @@ export function SavedAddressCard({
         {/* Top Header: Radio mark, Tag, and Optional Deliverability Pill (checkout only) */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
-            <div
-              className={cn(
-                "size-4.5 rounded-full border flex items-center justify-center transition-all",
-                isSelected
-                  ? showDeliverability && !isDeliverable
-                    ? "border-destructive bg-destructive text-destructive-foreground"
-                    : "border-primary bg-primary text-primary-foreground"
-                  : "border-muted-foreground/60 group-hover:border-primary"
-              )}
-            >
-              {isSelected && <Check className="size-3 stroke-[3]" />}
-            </div>
+            {selectable && (
+              <div
+                className={cn(
+                  "size-4.5 rounded-full border flex items-center justify-center transition-all",
+                  isSelected
+                    ? showDeliverability && !isDeliverable
+                      ? "border-destructive bg-destructive text-destructive-foreground"
+                      : "border-primary bg-primary text-primary-foreground"
+                    : "border-muted-foreground/60 group-hover:border-primary"
+                )}
+              >
+                {isSelected && <Check className="size-3 stroke-[3]" />}
+              </div>
+            )}
 
             <Badge
               variant="outline"
@@ -815,25 +819,27 @@ export function SavedAddressCard({
       )}
 
       {/* Footer hint */}
-      <div className="pt-2 border-t border-border/50 flex items-center justify-between text-xs">
-        <span
-          className={cn(
-            "text-[11px] font-semibold",
-            isSelected
+      {selectable && (
+        <div className="pt-2 border-t border-border/50 flex items-center justify-between text-xs">
+          <span
+            className={cn(
+              "text-[11px] font-semibold",
+              isSelected
+                ? showDeliverability && !isDeliverable
+                  ? "text-destructive"
+                  : "text-primary"
+                : "text-muted-foreground group-hover:text-primary"
+            )}
+          >
+            {isSelected
               ? showDeliverability && !isDeliverable
-                ? "text-destructive"
-                : "text-primary"
-              : "text-muted-foreground group-hover:text-primary"
-          )}
-        >
-          {isSelected
-            ? showDeliverability && !isDeliverable
-              ? "Selected (Not Deliverable)"
-              : "Selected Delivery Destination"
-            : "Click to Select This Address"}
-        </span>
-        <ArrowRight className="size-3 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
-      </div>
+                ? "Selected (Not Deliverable)"
+                : "Selected Delivery Destination"
+              : "Click to Select This Address"}
+          </span>
+          <ArrowRight className="size-3 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
+        </div>
+      )}
     </div>
   );
 }

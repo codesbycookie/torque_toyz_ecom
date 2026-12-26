@@ -104,9 +104,9 @@ export default function Settings() {
         });
       }
 
-      if (user.address && user.address.state && !combined.some((c) => String(c?.id || c?._id) === "profile_default")) {
+      if (combined.length === 0 && user.address && user.address.state) {
         const stateVal = typeof user.address.state === "object" ? String(user.address.state._id || "") : String(user.address.state);
-        combined.unshift({
+        combined.push({
           id: "profile_default",
           _id: "profile_default",
           label: "Primary Profile",
@@ -222,9 +222,12 @@ export default function Settings() {
         const updatedUser = await users.saveUserAddress(user, cleanedAddr);
         if (updatedUser) {
           setUser(updatedUser);
+          toast.success("Shipping address saved!");
+          return;
         }
       } catch (err) {
         console.error("Failed to save address to user account:", err);
+        return;
       }
     }
 
@@ -571,8 +574,7 @@ export default function Settings() {
                           <SavedAddressCard
                             key={addrId}
                             address={addr}
-                            isSelected={false}
-                            onSelect={() => {}}
+                            selectable={false}
                             onEdit={(a) => {
                               setEditingAddress(a);
                               setIsAddressModalOpen(true);

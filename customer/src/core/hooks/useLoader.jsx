@@ -26,7 +26,7 @@ export const useLoader = () => {
         typeof item === 'object' &&
         typeof item.fetch === 'function'
       ) {
-        return [{ module: item, query: null }];
+        return [{ module: item, query: undefined }];
       }
 
       return [];

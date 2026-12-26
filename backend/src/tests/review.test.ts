@@ -47,7 +47,8 @@ testCategoryId = category._id.toString();
 
 afterAll(async () => {
   if (cleanupAdmin) await cleanupAdmin();
-  await Product.findByIdAndDelete(testProductId);
+  if (testProductId) await Product.findByIdAndDelete(testProductId);
+  if (testCategoryId) await Category.findByIdAndDelete(testCategoryId);
   await Order.deleteMany({ 'items.product': testProductId });
   await Review.deleteMany({ product: testProductId });
 });

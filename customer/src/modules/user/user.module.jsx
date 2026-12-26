@@ -73,7 +73,7 @@ export const useUserModule = () => {
       updatedList = [addressToSave, ...existingAddresses];
     }
 
-    return await crud.edit(user._id, { addresses: updatedList });
+    return await crud.edit(user._id, { addresses: updatedList }, { __options: { toast: false } });
   };
 
   /**
@@ -95,7 +95,7 @@ export const useUserModule = () => {
       (a) => String(a._id || a.id || "") !== targetId
     );
 
-    return await crud.edit(user._id, { addresses: updatedList });
+    return await crud.edit(user._id, { addresses: updatedList }, { __options: { toast: false } });
   };
 
   return {

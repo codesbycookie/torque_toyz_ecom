@@ -127,8 +127,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (cleanupAdmin) await cleanupAdmin();
-  await Product.findByIdAndDelete(testProductId);
-  await Location.findByIdAndDelete(testLocationId);
+  if (testProductId) await Product.findByIdAndDelete(testProductId);
+  if (testCategoryId) await Category.findByIdAndDelete(testCategoryId);
+  if (testLocationId) await Location.findByIdAndDelete(testLocationId);
   await Order.deleteMany({ _id: { $in: [onlineOrderId, codOrderId] } });
   await Payment.deleteMany({ order: { $in: [onlineOrderId, codOrderId] } });
 });

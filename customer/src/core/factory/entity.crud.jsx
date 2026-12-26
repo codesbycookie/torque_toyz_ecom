@@ -243,7 +243,6 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
         const shouldToast =
           !err?.__rateLimitHandled &&
           callOptions.error !== false &&
-          callOptions.toast !== false &&
           !callOptions.silent &&
           !isWishlistGet &&
           !(isAuthError && SET_KEYS.includes(key));

@@ -46,8 +46,9 @@ testCategoryId = category._id.toString();
 
 afterAll(async () => {
   if (cleanupAdmin) await cleanupAdmin();
-  await Product.findByIdAndDelete(testProductId);
-  await Location.findByIdAndDelete(testLocationId);
+  if (testProductId) await Product.findByIdAndDelete(testProductId);
+  if (testCategoryId) await Category.findByIdAndDelete(testCategoryId);
+  if (testLocationId) await Location.findByIdAndDelete(testLocationId);
   if (createdOrderId) await Order.findByIdAndDelete(createdOrderId);
 });
 

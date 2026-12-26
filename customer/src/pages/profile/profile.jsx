@@ -490,14 +490,15 @@ export default function Profile() {
       if (Array.isArray(user.addresses)) {
         user.addresses.forEach((ua) => {
           const id = ua._id || ua.id;
-          if (id && !combined.some((c) => (c._id || c.id) === id)) {
-            combined.unshift(ua);
+          if (id && !combined.some((c) => String(c._id || c.id) === String(id))) {
+            combined.push(ua);
           }
         });
       }
 
-      if (user.address && user.address.state && !combined.some((c) => c.id === 'profile_default')) {
-        combined.unshift({
+      // Only fall back to legacy singular user.address if no addresses exist in user.addresses
+      if (combined.length === 0 && user.address && user.address.state) {
+        combined.push({
           id: 'profile_default',
           label: 'Primary Profile',
           name: user.name || 'Default Contact',
@@ -520,7 +521,7 @@ export default function Profile() {
 
   // Primary address
   const primaryAddress = useMemo(() => {
-    return savedAddresses.find((a) => a.isDefault) || savedAddresses[0] || null;
+    return savedAddresses.find((a) => a.is_default || a.isDefault) || savedAddresses[0] || null;
   }, [savedAddresses]);
 
   // Orders list and stats

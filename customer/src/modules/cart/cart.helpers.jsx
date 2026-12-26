@@ -31,9 +31,9 @@ export const combineSavedAddresses = (user, storedAddresses = []) => {
       });
     }
 
-    if (user.address && user.address.state && !combined.some((c) => String(c?.id || c?._id) === "profile_default")) {
+    if (combined.length === 0 && user.address && user.address.state) {
       const stateVal = typeof user.address.state === "object" ? String(user.address.state._id || "") : String(user.address.state);
-      combined.unshift({
+      combined.push({
         id: "profile_default",
         _id: "profile_default",
         label: "Primary Profile",

@@ -36,8 +36,9 @@ testCategoryId = category._id.toString();
 
 afterAll(async () => {
   if (cleanupAdmin) await cleanupAdmin();
-  await Product.findByIdAndDelete(testProductId);
-  await Product.findByIdAndDelete(testProductId2);
+  if (testProductId) await Product.findByIdAndDelete(testProductId);
+  if (testProductId2) await Product.findByIdAndDelete(testProductId2);
+  if (testCategoryId) await Category.findByIdAndDelete(testCategoryId);
   await Wishlist.findOneAndDelete({ user: userId });
 });
 
