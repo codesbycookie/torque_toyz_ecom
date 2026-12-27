@@ -9,6 +9,7 @@ import { usePaymentModule } from "@/modules/payment";
 import { useLocationModule } from "@/modules/location";
 import { useSettingModule } from "@/modules/setting";
 import { useHomeModule } from "@/modules/home";
+import { useReviewModule } from "@/modules/review";
 
 const ApiContext = createContext();
 
@@ -35,6 +36,7 @@ export const ApiProvider = ({ children }) => {
   const locationModule = useLocationModule(exported);
   const settingModule = useSettingModule(exported);
   const homeModule = useHomeModule(exported);
+  const reviewModule = useReviewModule(exported);
 
   useEffect(() => {
     settingModule.fetchPublic();
@@ -53,6 +55,7 @@ export const ApiProvider = ({ children }) => {
     location: locationModule,
     setting: settingModule,
     home: homeModule,
+    review: reviewModule,
 
     // Plural aliases
     products: productModule,
@@ -62,6 +65,7 @@ export const ApiProvider = ({ children }) => {
     payments: paymentModule,
     locations: locationModule,
     settings: settingModule,
+    reviews: reviewModule,
   });
 
   const value = useMemo(
@@ -77,6 +81,7 @@ export const ApiProvider = ({ children }) => {
       locationModule,
       settingModule,
       homeModule,
+      reviewModule,
     }),
     [
       exported,
@@ -90,6 +95,7 @@ export const ApiProvider = ({ children }) => {
       locationModule,
       settingModule,
       homeModule,
+      reviewModule,
     ]
   );
 

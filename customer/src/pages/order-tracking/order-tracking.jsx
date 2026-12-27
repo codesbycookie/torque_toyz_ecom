@@ -48,6 +48,7 @@ import {
   Mail,
   Weight,
   Sparkles,
+  Star,
   HelpCircle,
   Loader2,
 } from "lucide-react";
@@ -63,7 +64,7 @@ export default function OrderTracking() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeView = searchParams.get("view") || "tracking"; // "tracking" | "invoice"
 
-  const { orders, payments, settings, home } = useApi();
+  const { orders, payments, settings, home, reviews } = useApi();
   const whatsappNumber = String(
     settings?.values?.whatsapp_number || home?.data?.whatsappNumber || ""
   ).trim();
@@ -1236,6 +1237,24 @@ export default function OrderTracking() {
                               <span>View Model</span>
                             </Link>
                           </Button>
+                          {isDelivered && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                reviews.openCreate({
+                                  _id: prodId,
+                                  name: item.name,
+                                  image: img,
+                                })
+                              }
+                              className="w-full h-8.5 rounded-xl text-xs font-medium gap-1.5 border-amber-500/40 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 cursor-pointer"
+                            >
+                              <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                              <span>Write Review</span>
+                            </Button>
+                          )}
                         </div>
                       </div>
                     );

@@ -45,6 +45,7 @@ import {
   Calendar,
   FileText,
   Download,
+  Star,
   Loader2,
   CreditCard,
 } from "lucide-react";
@@ -81,7 +82,7 @@ const TIME_OPTIONS = [
 
 export default function Orders() {
   const navigate = useNavigate();
-  const { orders, payments } = useApi();
+  const { orders, payments, reviews } = useApi();
   const { loadOnly, loading: isLoadLoading } = useLoad();
 
   const rawList = orders.state || orders.list;
@@ -746,9 +747,30 @@ export default function Orders() {
                             </div>
                           </div>
 
-                          {/* Right Chevron */}
-                          <div className="shrink-0 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all pl-2">
-                            <ChevronRight className="size-5" />
+                          {/* Right Actions / Chevron */}
+                          <div className="shrink-0 flex items-center gap-2 pl-2">
+                            {isDelivered && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  reviews.openCreate({
+                                    _id: prod._id || item.product,
+                                    name: item.name || prod.name,
+                                    image: img,
+                                  });
+                                }}
+                                className="h-8 rounded-xl text-xs font-medium gap-1.5 border-amber-500/40 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 cursor-pointer"
+                              >
+                                <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                                <span>Write Review</span>
+                              </Button>
+                            )}
+                            <div className="text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all">
+                              <ChevronRight className="size-5" />
+                            </div>
                           </div>
                         </div>
                       );
