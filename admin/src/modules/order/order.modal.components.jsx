@@ -367,7 +367,7 @@ export const ApproveInitiateRefund = ({
 
         <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t flex flex-col sm:flex-row items-center justify-between">
           <DialogClose asChild>
-            <Button type="button" variant="outline" size="default" disabled={loading} onClick={closeModal} className="w-full sm:w-auto">
+            <Button type="button" variant="outline" size="default" disabled={loading} onClick={closeModal} className="w-full sm:w-auto mx-2">
               Cancel
             </Button>
           </DialogClose>
