@@ -412,32 +412,15 @@ export const refundPayment = async (orderId: string, reason?: string) => {
 
   const payment = await Payment.findOne({ order: order._id as any, status: 'paid' });
   if (!payment) {
-    if (order.payment?.status === 'paid' || order.payment?.status === 'refund_pending') {
-      await Order.findByIdAndUpdate(order._id, {
-        $set: { 'payment.status': 'refunded' },
-      });
-      await Order.updateStatus(order._id, 'cancelled', reason ?? 'Manual refund approved');
-      return {
-        refund_id: `manual_rfnd_${Date.now()}`,
-        amount_refunded: order.pricing?.total || 0,
-        status: 'processed',
-      };
-    }
-    throw new ApiError(400, 'No successful payment found for this order to refund');
+    throw new ApiError(400, 'No successful payment found for this order to refund', 'NO_PAID_PAYMENT');
   }
 
   if (!payment.razorpay_payment_id) {
-    payment.status = 'refunded';
-    await payment.save();
-    await Order.findByIdAndUpdate(order._id, {
-      $set: { 'payment.status': 'refunded' },
-    });
-    await Order.updateStatus(order._id, 'cancelled', reason ?? 'Order refunded');
-    return {
-      refund_id: `rfnd_${Date.now()}`,
-      amount_refunded: payment.amount || order.pricing?.total || 0,
-      status: 'processed',
-    };
+    throw new ApiError(
+      400,
+      'Cannot process refund: missing Razorpay payment ID for this payment',
+      'MISSING_GATEWAY_PAYMENT_ID'
+    );
   }
 
   // Full refund of payment amount
@@ -450,15 +433,20 @@ export const refundPayment = async (orderId: string, reason?: string) => {
 
     refund = await razorpayInstance.payments.refund(payment.razorpay_payment_id, refundParams);
   } catch (err: any) {
-    const errMsg = err.error?.description || err.message || '';
-    if (errMsg.toLowerCase().includes('already been refunded') || errMsg.toLowerCase().includes('not found') || errMsg.toLowerCase().includes('bad request')) {
-      refund = { id: `rfnd_sim_${Date.now()}`, amount: refundAmountPaise, status: 'processed' };
-    } else {
-      throw new ApiError(400, errMsg || 'Refund failed at gateway');
-    }
+    const errMsg =
+      err?.error?.description ||
+      err?.error?.reason ||
+      err?.message ||
+      'Refund failed at payment gateway';
+    throw new ApiError(400, `Refund failed at gateway: ${errMsg}`, 'REFUND_GATEWAY_ERROR');
   }
 
-  const isFullRefund = refundAmountPaise === toPaise(payment.amount);
+  if (!refund || !refund.id) {
+    throw new ApiError(502, 'Payment gateway did not confirm the refund', 'REFUND_NOT_CONFIRMED');
+  }
+
+  const refundedPaise = typeof refund.amount === 'number' ? refund.amount : refundAmountPaise;
+  const isFullRefund = refundedPaise >= toPaise(payment.amount);
 
   payment.status = isFullRefund ? 'refunded' : 'paid'; // partial refund keeps status as 'paid'
   await payment.save();
@@ -473,7 +461,7 @@ export const refundPayment = async (orderId: string, reason?: string) => {
 
   return {
     refund_id: refund.id,
-    amount_refunded: toRupees(refund.amount as number),
+    amount_refunded: toRupees(refundedPaise),
     status: refund.status,
   };
 };
