@@ -102,6 +102,7 @@ ProductSchema.statics.getProductBySlug = function (slug: string) {
     path: "reviews",
     match: { deleted: false, active: true },
     options: { sort: { createdAt: -1 } },
+    populate: { path: "user", select: "name profile" },
   });
 };
 

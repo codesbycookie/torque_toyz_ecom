@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useApi } from "@/core/contexts/api.context";
+import { useAuth } from "@/core/contexts/auth.context";
 import { useEcom } from "@/core/contexts/ecom.context";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { useBreadcrumb } from "@/core/contexts/breadcrumb.context";
 import { useLoad, useLoader } from "@/core/hooks/useLoad";
 import {
@@ -16,6 +18,11 @@ import {
   ShieldCheck,
   RotateCcw,
   ChevronLeft,
+  MessageSquarePlus,
+  Edit3,
+  Trash2,
+  CheckCircle2,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -24,7 +31,8 @@ import { CartQuantityControl } from "@/modules/product/product.components";
 export default function ProductDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { products, wishlist, cart, settings } = useApi();
+  const { user } = useAuth();
+  const { products, wishlist, cart, settings, reviews: reviewModule } = useApi();
   const {
     recentlyViewed,
     addRecentlyViewed,
@@ -34,6 +42,11 @@ export default function ProductDetail() {
   const { loadOnly, loading: isProductLoading } = useLoad();
 
   const [selectedImage, setSelectedImage] = useState(0);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [isEditingReview, setIsEditingReview] = useState(false);
 
   // Get product from module
   const product = products.current;
@@ -73,7 +86,7 @@ export default function ProductDetail() {
         toast.error("Product not found");
       }
     });
-  }, [slug]);
+  }, [slug, user?._id]);
 
   // Reset selected image when product changes
   useEffect(() => {
@@ -125,6 +138,78 @@ export default function ProductDetail() {
     if (product) {
       wishlist.toggle(product, isWishlisted);
     }
+  };
+
+  const hasPurchased = Boolean(product.has_purchased);
+  const myReview =
+    product.user_review ||
+    (user?._id
+      ? reviews.find((r) => String(r.user?._id || r.user) === String(user._id))
+      : null);
+
+  const RATING_LABELS = {
+    1: "Poor",
+    2: "Fair",
+    3: "Good",
+    4: "Very Good",
+    5: "Excellent",
+  };
+
+  const handleStartEditReview = () => {
+    if (!myReview) return;
+    setReviewRating(myReview.rating || 5);
+    setReviewComment(myReview.comment || "");
+    setIsEditingReview(true);
+  };
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!reviewRating || reviewRating < 1 || reviewRating > 5) {
+      toast.error("Please select a rating between 1 and 5 stars");
+      return;
+    }
+
+    try {
+      setSubmittingReview(true);
+      if (isEditingReview && myReview) {
+        await reviewModule.crud.edit(
+          myReview._id || myReview.id,
+          {
+            rating: reviewRating,
+            comment: reviewComment.trim() || undefined,
+          },
+          { __options: { toast: false } }
+        );
+        toast.success("Your review has been updated");
+      } else {
+        await reviewModule.crud.create(
+          {
+            product: product._id,
+            rating: reviewRating,
+            comment: reviewComment.trim() || undefined,
+          },
+          { __options: { toast: false } }
+        );
+        toast.success("Thank you for your review!");
+      }
+
+      setIsEditingReview(false);
+      setReviewComment("");
+      setReviewRating(5);
+      await products.getBySlug(slug);
+    } catch {
+      // Error toast handled by crudFactory
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const handleDeleteMyReview = () => {
+    if (!myReview) return;
+    reviewModule.openDelete(myReview._id || myReview.id, async () => {
+      setIsEditingReview(false);
+      await products.getBySlug(slug);
+    });
   };
 
   return (
@@ -377,34 +462,217 @@ export default function ProductDetail() {
               </div>
             </div>
 
-            {/* Reviews Section (simple) */}
-            {reviews.length > 0 && (
+            {/* Reviews & Verified Buyer Review Posting Section */}
+            {(reviews.length > 0 || hasPurchased) && (
               <>
                 <Separator />
-                <div className="space-y-4">
-                  <h3 className="font-semibold">
-                    Ratings & Reviews ({reviews.length})
-                  </h3>
-                  <div className="space-y-4">
-                    {reviews.slice(0, 5).map((review) => (
-                      <div key={review._id} className="space-y-1">
+                <div id="reviews" className="space-y-5">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-2.5">
+                      <h3 className="font-semibold text-base">
+                        Ratings & Reviews ({reviews.length})
+                      </h3>
+                      {avgRating && (
+                        <Badge variant="secondary" className="gap-1 font-semibold">
+                          {avgRating}
+                          <Star className="size-3 fill-amber-400 text-amber-400" />
+                        </Badge>
+                      )}
+                    </div>
+                    {hasPurchased && (
+                      <Badge
+                        variant="outline"
+                        className="gap-1 text-xs border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                      >
+                        <CheckCircle2 className="size-3" />
+                        Verified Purchase
+                      </Badge>
+                    )}
+                  </div>
+
+                  {/* Verified Buyer Review Form (shown when bought & not yet reviewed, or editing) */}
+                  {hasPurchased && (!myReview || isEditingReview) && (
+                    <form
+                      onSubmit={handleSubmitReview}
+                      className="rounded-xl border border-border/80 bg-card p-4 sm:p-5 space-y-4 shadow-2xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="gap-1">
-                            {review.rating}
-                            <Star className="size-3 fill-amber-400 text-amber-400" />
-                          </Badge>
-                          <span className="text-sm font-medium">
-                            {review.user?.name || "Anonymous"}
-                          </span>
+                          <MessageSquarePlus className="size-4 text-primary" />
+                          <h4 className="font-semibold text-sm">
+                            {isEditingReview ? "Edit Your Review" : "Write a Review"}
+                          </h4>
                         </div>
-                        {review.comment && (
-                          <p className="text-sm text-muted-foreground">
-                            {review.comment}
-                          </p>
+                        {isEditingReview && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setIsEditingReview(false)}
+                            className="h-7 text-xs cursor-pointer"
+                          >
+                            Cancel
+                          </Button>
                         )}
                       </div>
-                    ))}
-                  </div>
+
+                      {/* Star Rating Picker */}
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          Your Rating
+                        </p>
+                        <div className="flex items-center gap-1.5">
+                          {[1, 2, 3, 4, 5].map((star) => {
+                            const active = (hoverRating || reviewRating) >= star;
+                            return (
+                              <button
+                                key={star}
+                                type="button"
+                                onMouseEnter={() => setHoverRating(star)}
+                                onMouseLeave={() => setHoverRating(0)}
+                                onClick={() => setReviewRating(star)}
+                                aria-label={`Rate ${star} out of 5`}
+                                className="p-0.5 transition-transform hover:scale-110 cursor-pointer"
+                              >
+                                <Star
+                                  className={cn(
+                                    "size-6 transition-colors",
+                                    active
+                                      ? "fill-amber-400 text-amber-400"
+                                      : "text-muted-foreground/40"
+                                  )}
+                                />
+                              </button>
+                            );
+                          })}
+                          <span className="ml-2 text-xs font-semibold text-foreground">
+                            {RATING_LABELS[hoverRating || reviewRating]}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Comment Input */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <label
+                            htmlFor="product-review-comment"
+                            className="text-xs font-medium text-muted-foreground"
+                          >
+                            Share your experience (optional)
+                          </label>
+                          <span className="text-[11px] text-muted-foreground">
+                            {reviewComment.length}/1000
+                          </span>
+                        </div>
+                        <Textarea
+                          id="product-review-comment"
+                          value={reviewComment}
+                          onChange={(e) => setReviewComment(e.target.value.slice(0, 1000))}
+                          placeholder="Tell other collectors about the build quality, detailing, packaging, or delivery..."
+                          rows={3}
+                          className="resize-none rounded-xl text-sm"
+                        />
+                      </div>
+
+                      <div className="flex justify-end">
+                        <Button
+                          type="submit"
+                          disabled={submittingReview}
+                          className="rounded-xl h-9 px-5 text-xs font-semibold gap-1.5 cursor-pointer"
+                        >
+                          {submittingReview && <Loader2 className="size-3.5 animate-spin" />}
+                          {isEditingReview ? "Update Review" : "Post Review"}
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+
+                  {/* Existing Reviews List */}
+                  {reviews.length > 0 ? (
+                    <div className="space-y-4">
+                      {reviews.map((review) => {
+                        const isOwn =
+                          user?._id &&
+                          String(review.user?._id || review.user) === String(user._id);
+                        return (
+                          <div
+                            key={review._id}
+                            className={cn(
+                              "rounded-xl border p-4 space-y-2",
+                              isOwn
+                                ? "border-primary/30 bg-primary/[0.03]"
+                                : "border-border/70 bg-card/50"
+                            )}
+                          >
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <Badge variant="secondary" className="gap-1 font-semibold">
+                                  {review.rating}
+                                  <Star className="size-3 fill-amber-400 text-amber-400" />
+                                </Badge>
+                                <span className="text-sm font-medium text-foreground">
+                                  {review.user?.name || "Verified Collector"}
+                                </span>
+                                {isOwn && (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[10px] border-primary/30 text-primary py-0"
+                                  >
+                                    Your Review
+                                  </Badge>
+                                )}
+                                {review.createdAt && (
+                                  <span className="text-xs text-muted-foreground">
+                                    ·{" "}
+                                    {new Date(review.createdAt).toLocaleDateString("en-IN", {
+                                      day: "numeric",
+                                      month: "short",
+                                      year: "numeric",
+                                    })}
+                                  </span>
+                                )}
+                              </div>
+
+                              {isOwn && !isEditingReview && (
+                                <div className="flex items-center gap-1">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={handleStartEditReview}
+                                    title="Edit your review"
+                                    className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
+                                  >
+                                    <Edit3 className="size-3.5" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={handleDeleteMyReview}
+                                    title="Delete your review"
+                                    className="size-7 text-muted-foreground hover:text-destructive cursor-pointer"
+                                  >
+                                    <Trash2 className="size-3.5" />
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+
+                            {review.comment && (
+                              <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+                                {review.comment}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      No reviews yet — be the first verified buyer to review this product!
+                    </p>
+                  )}
                 </div>
               </>
             )}
