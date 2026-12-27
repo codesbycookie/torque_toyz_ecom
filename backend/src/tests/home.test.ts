@@ -1,11 +1,51 @@
-import { describe, it, beforeAll, expect } from "vitest";
+import { describe, it, beforeAll, afterAll, expect } from "vitest";
 import { bootstrap } from "../app.ts";
 import { tester } from "@core/constants/tester.constant.ts";
+import Category from "@db/models/category.model.ts";
+import Product from "@db/models/product.model.ts";
+import { appCache, CACHE_KEYS } from "@core/utils/cache.util.ts";
 
 const baseRoute = "/api/v1/home";
+let createdCategoryId: string | null = null;
+let createdProductId: string | null = null;
 
 beforeAll(async () => {
   await bootstrap();
+
+  const existingCategory = await Category.findOne({ active: true, deleted: false }).lean();
+  const categoryId = existingCategory
+    ? existingCategory._id
+    : (
+        await new Category({
+          name: `Home Test Category ${Date.now()}`,
+          images: ["https://placehold.co/600x400?text=Category"],
+          active: true,
+        }).save()
+      )._id;
+
+  if (!existingCategory) createdCategoryId = String(categoryId);
+
+  const existingProduct = await Product.findOne({ active: true, deleted: false }).lean();
+  if (!existingProduct) {
+    const product = await new Product({
+      name: `Home Test Product ${Date.now()}`,
+      category: categoryId,
+      price: 999,
+      weight: 0.5,
+      stock: 5,
+      images: ["https://placehold.co/600x400?text=Product"],
+      active: true,
+    }).save();
+    createdProductId = String(product._id);
+  }
+
+  appCache.del(CACHE_KEYS.homePublic);
+});
+
+afterAll(async () => {
+  if (createdProductId) await Product.findByIdAndDelete(createdProductId);
+  if (createdCategoryId) await Category.findByIdAndDelete(createdCategoryId);
+  appCache.del(CACHE_KEYS.homePublic);
 });
 
 describe("Home API Endpoint Suite", () => {

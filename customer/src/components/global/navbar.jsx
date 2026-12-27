@@ -55,16 +55,6 @@ import { useApi } from "@/core/contexts/api.context";
 import { useEcom } from "@/core/contexts/ecom.context";
 import { cn } from "@/lib/utils";
 
-// Curated trending queries for command autocomplete
-const POPULAR_SEARCHES = [
-  "Nissan Skyline GT-R R34",
-  "Porsche 911 GT3 RS",
-  "1:18 Diecast Models",
-  "RC Drift Cars 4WD",
-  "Formula 1 Diecast",
-  "Lamborghini Aventador SVJ",
-];
-
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { categories, products, cart, wishlist, home } = useApi();
@@ -111,6 +101,41 @@ export default function Navbar() {
   const cartItemCount = user ? (cart?.items?.length || 0) : 0;
   const wishlistItemCount = user ? (wishlist?.list?.length || 0) : 0;
   const announcementBanner = home?.data?.announcementBanner;
+
+  // Catalog-driven trending searches (derived from real trending products & categories)
+  const trendingSearches = useMemo(() => {
+    const seen = new Set();
+    const results = [];
+    const addTerm = (term) => {
+      const clean = typeof term === "string" ? term.trim() : "";
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      results.push(clean);
+    };
+
+    const sourceProducts = home?.data?.trendingProducts?.length
+      ? home.data.trendingProducts
+      : productsList;
+
+    // 1. Explicitly flagged trending products first
+    sourceProducts
+      .filter((p) => p?.ui?.is_trending)
+      .forEach((p) => addTerm(p?.name));
+
+    // 2. Top catalog products
+    sourceProducts.forEach((p) => {
+      if (results.length < 4) addTerm(p?.name);
+    });
+
+    // 3. Top active categories
+    categoriesList.forEach((c) => {
+      if (results.length < 6) addTerm(c?.name);
+    });
+
+    return results.slice(0, 6);
+  }, [home?.data?.trendingProducts, productsList, categoriesList]);
 
   // Dynamically compute exact pixel height of fixed navbar (excluding open drawer)
   useEffect(() => {
@@ -554,23 +579,27 @@ export default function Navbar() {
                   )}
 
                   {/* 2. Trending Searches */}
-                  <CommandGroup heading="Trending Searches" className="text-muted-foreground font-semibold">
-                    {POPULAR_SEARCHES.map((query) => (
-                      <CommandItem
-                        key={query}
-                        onSelect={() => handleSelectSearch(query)}
-                        className="flex items-center justify-between text-xs py-2 px-2.5 rounded-xl cursor-pointer hover:bg-muted/80"
-                      >
-                        <div className="flex items-center gap-2 text-foreground font-medium">
-                          <Flame className="size-3.5 text-primary" />
-                          <span>{query}</span>
-                        </div>
-                        <ArrowUpRight className="size-3 text-muted-foreground" />
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
+                  {trendingSearches.length > 0 && (
+                    <>
+                      <CommandGroup heading="Trending Searches" className="text-muted-foreground font-semibold">
+                        {trendingSearches.map((query) => (
+                          <CommandItem
+                            key={query}
+                            onSelect={() => handleSelectSearch(query)}
+                            className="flex items-center justify-between text-xs py-2 px-2.5 rounded-xl cursor-pointer hover:bg-muted/80"
+                          >
+                            <div className="flex items-center gap-2 text-foreground font-medium">
+                              <Flame className="size-3.5 text-primary" />
+                              <span>{query}</span>
+                            </div>
+                            <ArrowUpRight className="size-3 text-muted-foreground" />
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
 
-                  <CommandSeparator className="my-1.5" />
+                      <CommandSeparator className="my-1.5" />
+                    </>
+                  )}
 
                   {/* 3. Browse Categories */}
                   <CommandGroup heading="Explore Categories" className="text-muted-foreground font-semibold">
@@ -990,23 +1019,27 @@ export default function Navbar() {
                   )}
 
                   {/* Trending Searches */}
-                  <CommandGroup heading="Trending Searches" className="text-muted-foreground font-semibold">
-                    {POPULAR_SEARCHES.map((query) => (
-                      <CommandItem
-                        key={query}
-                        onSelect={() => handleSelectSearch(query)}
-                        className="flex items-center justify-between text-xs py-2 px-2.5 rounded-xl cursor-pointer hover:bg-muted/80"
-                      >
-                        <div className="flex items-center gap-2 text-foreground font-medium">
-                          <Flame className="size-3.5 text-primary" />
-                          <span>{query}</span>
-                        </div>
-                        <ArrowUpRight className="size-3 text-muted-foreground" />
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
+                  {trendingSearches.length > 0 && (
+                    <>
+                      <CommandGroup heading="Trending Searches" className="text-muted-foreground font-semibold">
+                        {trendingSearches.map((query) => (
+                          <CommandItem
+                            key={query}
+                            onSelect={() => handleSelectSearch(query)}
+                            className="flex items-center justify-between text-xs py-2 px-2.5 rounded-xl cursor-pointer hover:bg-muted/80"
+                          >
+                            <div className="flex items-center gap-2 text-foreground font-medium">
+                              <Flame className="size-3.5 text-primary" />
+                              <span>{query}</span>
+                            </div>
+                            <ArrowUpRight className="size-3 text-muted-foreground" />
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
 
-                  <CommandSeparator className="my-1.5" />
+                      <CommandSeparator className="my-1.5" />
+                    </>
+                  )}
 
                   {/* Browse Categories */}
                   <CommandGroup heading="Explore Categories" className="text-muted-foreground font-semibold">
