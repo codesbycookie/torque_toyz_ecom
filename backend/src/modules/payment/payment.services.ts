@@ -51,8 +51,19 @@ export const createPaymentOrder = async (
     );
   }
 
+  // Respect order.free_delivery so shipping is never charged when free delivery applies
+  const isFreeDelivery = Boolean(order.free_delivery || order.pricing?.is_free_delivery);
+  const payableTotal = isFreeDelivery
+    ? Math.round(
+        ((order.pricing.subtotal || 0) +
+          (order.pricing.tax || 0) +
+          (order.pricing.platform_fee || 0)) *
+          100
+      ) / 100
+    : order.pricing.total;
+
   // Razorpay requires a minimum amount of 100 paise (₹1.00 INR)
-  const calculatedPaise = toPaise(order.pricing.total);
+  const calculatedPaise = toPaise(payableTotal);
   const amountInPaise = Math.max(calculatedPaise, 100);
 
   // Check if a Razorpay order was already created for this order (reuse existing ID on retries or after failure)
@@ -75,7 +86,7 @@ export const createPaymentOrder = async (
       await Payment.create({
         order: order._id,
         razorpay_order_id: existingRazorpayOrderId,
-        amount: order.pricing.total,
+        amount: payableTotal,
         currency: 'INR',
         status: 'created',
       });
@@ -118,7 +129,7 @@ export const createPaymentOrder = async (
   await Payment.create({
     order: order._id,
     razorpay_order_id: razorpayOrder.id,
-    amount: order.pricing.total,
+    amount: payableTotal,
     currency: 'INR',
     status: 'created',
   });
@@ -146,7 +157,17 @@ export const initiateCartPaymentSession = async (snapshot: ICheckoutSnapshot) =>
     );
   }
 
-  const calculatedPaise = toPaise(snapshot.pricing.total);
+  const isFreeDelivery = Boolean(snapshot.free_delivery || snapshot.pricing?.is_free_delivery);
+  const payableTotal = isFreeDelivery
+    ? Math.round(
+        ((snapshot.pricing.subtotal || 0) +
+          (snapshot.pricing.tax || 0) +
+          (snapshot.pricing.platform_fee || 0)) *
+          100
+      ) / 100
+    : snapshot.pricing.total;
+
+  const calculatedPaise = toPaise(payableTotal);
   const amountInPaise = Math.max(calculatedPaise, 100);
 
   let razorpayOrder;
@@ -166,7 +187,7 @@ export const initiateCartPaymentSession = async (snapshot: ICheckoutSnapshot) =>
   await Payment.create({
     user: snapshot.user,
     razorpay_order_id: razorpayOrder.id,
-    amount: snapshot.pricing.total,
+    amount: payableTotal,
     currency: 'INR',
     status: 'created',
     checkout_snapshot: snapshot,
@@ -279,6 +300,7 @@ const finalizePaidPayment = async (
         state: new Types.ObjectId(snapshot.shipping_address.state),
       },
       pricing: snapshot.pricing,
+      free_delivery: Boolean(snapshot.free_delivery || snapshot.pricing?.is_free_delivery),
       payment: {
         method: 'online',
         status: 'paid',

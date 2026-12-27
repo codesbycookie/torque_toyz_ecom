@@ -28,6 +28,7 @@ export interface ICheckoutSnapshot {
     is_free_delivery?: boolean;
     total: number;
   };
+  free_delivery: boolean;
   clear_cart?: boolean;
 }
 
