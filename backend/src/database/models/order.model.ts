@@ -60,6 +60,7 @@ export interface IOrder extends Document {
   items: IOrderItem[];
   shipping_address?: IShippingAddress;
   pricing: IPricing;
+  free_delivery: boolean;
   payment?: IPayment;
   status: OrderStatus;
   delivery_partner_url?: string;
@@ -175,6 +176,10 @@ const OrderSchema = new Schema<IOrder, IOrderModel>(
       type: PricingSchema,
       default: { subtotal: 0, tax: 0, total_weight: 0, shipping_cost: 0, total: 0 },
     },
+    free_delivery: {
+      type: Boolean,
+      default: false,
+    },
     payment: {
       type: PaymentSchema,
     },
@@ -214,6 +219,23 @@ OrderSchema.pre("save", async function (this: IOrder & mongoose.Document) {
   if (!this.shipping_address || !this.shipping_address.state) throw new Error("Shipping address is required for checkout");
   if (this.items.length === 0) throw new Error("Order must contain at least one item");
   if (!this.payment) throw new Error("Payment method is required");
+
+  // Keep top-level free_delivery and pricing.is_free_delivery/shipping_cost/total strictly consistent
+  const isFree = Boolean(this.free_delivery || this.pricing?.is_free_delivery);
+  this.free_delivery = isFree;
+  if (this.pricing) {
+    this.pricing.is_free_delivery = isFree;
+    if (isFree) {
+      this.pricing.shipping_cost = 0;
+      this.pricing.total =
+        Math.round(
+          ((this.pricing.subtotal || 0) +
+            (this.pricing.tax || 0) +
+            (this.pricing.platform_fee || 0)) *
+            100
+        ) / 100;
+    }
+  }
 
   // seed status_history with the initial entry
   if (this.status_history.length === 0) {

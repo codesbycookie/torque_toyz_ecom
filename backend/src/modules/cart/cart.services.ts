@@ -7,7 +7,7 @@ import Wishlist from "@db/models/wishlist.model.ts";
 import { Types } from "mongoose";
 import { ApiError } from "@core/errors/api.error.ts";
 import { appCache, CACHE_KEYS } from "@core/utils/cache.util.ts";
-import { getShippingSlab } from "@modules/order/order.services.ts";
+import { getShippingSlab, calculateOrderPricing } from "@modules/order/order.services.ts";
 import { enhanceCart } from "./cart.util.ts";
 import { enhanceOrder } from "@modules/order/order.util.ts";
 import { createPaymentOrder, initiateCartPaymentSession } from "@modules/payment/payment.services.ts";
@@ -35,7 +35,8 @@ export const recalculateCartPricing = async (cart: any) => {
   }
 
   let shipping_cost = 0;
-  const isGlobalFreeDelivery = await Setting.get("free_delivery");
+  const rawFreeDelivery = await Setting.get("free_delivery");
+  const isGlobalFreeDelivery = rawFreeDelivery === true || rawFreeDelivery === "true";
   let isLocationFreeDelivery = false;
 
   if (cart.shipping_address && cart.shipping_address.state) {
@@ -291,29 +292,16 @@ export const checkoutCart = async (
 
   await recalculateCartPricing(cartRaw);
 
-  const isGlobalFreeDelivery = await Setting.get("free_delivery");
-  const isFreeDelivery = Boolean(isGlobalFreeDelivery) || Boolean(cartRaw.pricing.is_free_delivery);
-  if (!isFreeDelivery && cartRaw.pricing.shipping_cost === 0) {
-    const slab = await getShippingSlab(
-      cartRaw.shipping_address.state,
-      cartRaw.pricing.total_weight
-    );
-    if (!slab) {
-      const loc = await Location.findById(cartRaw.shipping_address.state);
-      if (!loc || !loc.deliverable) {
-        throw new ApiError(400, "Shipping is not available for the selected location");
-      }
-      throw new ApiError(400, "No delivery rate available for this location/weight");
-    } else {
-      cartRaw.pricing.shipping_cost = slab.rate;
-      cartRaw.pricing.is_free_delivery = false;
-      cartRaw.pricing.total = Math.round((cartRaw.pricing.subtotal + (cartRaw.pricing.tax || 0) + (cartRaw.pricing.platform_fee || 0) + slab.rate) * 100) / 100;
-    }
-  } else if (isFreeDelivery) {
-    cartRaw.pricing.shipping_cost = 0;
-    cartRaw.pricing.is_free_delivery = true;
-    cartRaw.pricing.total = Math.round((cartRaw.pricing.subtotal + (cartRaw.pricing.tax || 0) + (cartRaw.pricing.platform_fee || 0)) * 100) / 100;
-  }
+  // Decide free_delivery, shipping_cost, tax, platform_fee, and total once from live settings & location
+  const { free_delivery, pricing: finalPricing } = await calculateOrderPricing(
+    cartRaw.items.map((i: any) => ({
+      price: i.price,
+      weight: i.weight,
+      quantity: i.quantity,
+    })),
+    cartRaw.shipping_address.state
+  );
+  cartRaw.pricing = finalPricing;
 
   // For online payments: DO NOT create an Order, deduct stock, or clear the cart yet.
   // Only create a Razorpay payment session with a checkout snapshot; the Order is created
@@ -341,16 +329,6 @@ export const checkoutCart = async (
       quantity: i.quantity,
     }));
 
-    const pricingSnapshot = {
-      subtotal: cartRaw.pricing.subtotal,
-      tax: cartRaw.pricing.tax || 0,
-      platform_fee: cartRaw.pricing.platform_fee || 0,
-      total_weight: cartRaw.pricing.total_weight,
-      shipping_cost: cartRaw.pricing.shipping_cost,
-      is_free_delivery: Boolean(cartRaw.pricing.is_free_delivery),
-      total: cartRaw.pricing.total,
-    };
-
     const razorpayData = await initiateCartPaymentSession({
       user: new Types.ObjectId(userId),
       items: snapshotItems,
@@ -361,13 +339,15 @@ export const checkoutCart = async (
         state: cartRaw.shipping_address.state,
         pincode: cartRaw.shipping_address.pincode,
       },
-      pricing: pricingSnapshot,
+      pricing: finalPricing,
+      free_delivery,
       clear_cart: true,
     });
 
     return {
       pending_payment: true,
-      pricing: pricingSnapshot,
+      free_delivery,
+      pricing: finalPricing,
       razorpay: razorpayData,
       payment: {
         method: "online",
@@ -418,7 +398,8 @@ export const checkoutCart = async (
         quantity: i.quantity,
       })),
       shipping_address: cartRaw.shipping_address,
-      pricing: cartRaw.pricing,
+      pricing: finalPricing,
+      free_delivery,
       payment: {
         method: data.payment_method,
         status: "pending",

@@ -47,9 +47,9 @@ const controllers = {
     return sendResponse.paginated(res, 'product', result);
   },
 
-  getProductBySlug: async (req: Request<{ slug: string }>, res: Response) => {
+  getProductBySlug: async (req: AccessRequest<{ slug: string }>, res: Response) => {
     const { slug } = req.params;
-    const product = await service.getProductBySlug(slug);
+    const product = await service.getProductBySlug(slug, req.user?.id);
     if (!product) return sendResponse.notFound(res, 'product');
     return sendResponse.fetched(res, 'product', product);
   },

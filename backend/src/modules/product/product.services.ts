@@ -1,4 +1,6 @@
 import Product from '@db/models/product.model.ts';
+import Order from '@db/models/order.model.ts';
+import Review from '@db/models/review.model.ts';
 import Setting from '@db/models/setting.model.ts';
 import { dynamicFilter } from '@core/constants/dynamicfilter.constant.ts';
 import { CreateProductPayload, UpdateProductPayload } from '@typings/product.types.ts';
@@ -77,11 +79,48 @@ export const getProductById = async (id: string) => {
   return enhanceProduct(product);
 };
 
-export const getProductBySlug = async(slug: string) => {
+export const getProductBySlug = async (slug: string, userId?: string) => {
   const product = await Product.getProductBySlug(slug);
-  if(!product) return null;
-  return enhanceProduct(product);
-}
+  if (!product) return null;
+
+  const enhanced = await enhanceProduct(product);
+  const baseObj =
+    typeof (enhanced as any).toObject === 'function'
+      ? (enhanced as any).toObject()
+      : { ...(enhanced as any) };
+
+  if (userId) {
+    const [hasPurchased, userReview] = await Promise.all([
+      Order.exists({
+        user: userId,
+        'items.product': product._id,
+        status: 'delivered',
+        deleted: false,
+      }),
+      Review.findOne({
+        product: product._id,
+        user: userId,
+        deleted: false,
+      })
+        .populate('user', 'name profile')
+        .lean(),
+    ]);
+
+    return {
+      ...baseObj,
+      has_purchased: Boolean(hasPurchased),
+      can_review: Boolean(hasPurchased) && !userReview,
+      user_review: userReview || null,
+    };
+  }
+
+  return {
+    ...baseObj,
+    has_purchased: false,
+    can_review: false,
+    user_review: null,
+  };
+};
 export const updateProduct = async (id: string, data: UpdateProductPayload) => {
   if (data.ui?.actual_price !== undefined) {
     data.price = data.ui.actual_price;

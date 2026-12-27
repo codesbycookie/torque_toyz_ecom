@@ -51,8 +51,19 @@ export const createPaymentOrder = async (
     );
   }
 
+  // Respect order.free_delivery so shipping is never charged when free delivery applies
+  const isFreeDelivery = Boolean(order.free_delivery || order.pricing?.is_free_delivery);
+  const payableTotal = isFreeDelivery
+    ? Math.round(
+        ((order.pricing.subtotal || 0) +
+          (order.pricing.tax || 0) +
+          (order.pricing.platform_fee || 0)) *
+          100
+      ) / 100
+    : order.pricing.total;
+
   // Razorpay requires a minimum amount of 100 paise (₹1.00 INR)
-  const calculatedPaise = toPaise(order.pricing.total);
+  const calculatedPaise = toPaise(payableTotal);
   const amountInPaise = Math.max(calculatedPaise, 100);
 
   // Check if a Razorpay order was already created for this order (reuse existing ID on retries or after failure)
@@ -75,7 +86,7 @@ export const createPaymentOrder = async (
       await Payment.create({
         order: order._id,
         razorpay_order_id: existingRazorpayOrderId,
-        amount: order.pricing.total,
+        amount: payableTotal,
         currency: 'INR',
         status: 'created',
       });
@@ -118,7 +129,7 @@ export const createPaymentOrder = async (
   await Payment.create({
     order: order._id,
     razorpay_order_id: razorpayOrder.id,
-    amount: order.pricing.total,
+    amount: payableTotal,
     currency: 'INR',
     status: 'created',
   });
@@ -146,7 +157,17 @@ export const initiateCartPaymentSession = async (snapshot: ICheckoutSnapshot) =>
     );
   }
 
-  const calculatedPaise = toPaise(snapshot.pricing.total);
+  const isFreeDelivery = Boolean(snapshot.free_delivery || snapshot.pricing?.is_free_delivery);
+  const payableTotal = isFreeDelivery
+    ? Math.round(
+        ((snapshot.pricing.subtotal || 0) +
+          (snapshot.pricing.tax || 0) +
+          (snapshot.pricing.platform_fee || 0)) *
+          100
+      ) / 100
+    : snapshot.pricing.total;
+
+  const calculatedPaise = toPaise(payableTotal);
   const amountInPaise = Math.max(calculatedPaise, 100);
 
   let razorpayOrder;
@@ -166,7 +187,7 @@ export const initiateCartPaymentSession = async (snapshot: ICheckoutSnapshot) =>
   await Payment.create({
     user: snapshot.user,
     razorpay_order_id: razorpayOrder.id,
-    amount: snapshot.pricing.total,
+    amount: payableTotal,
     currency: 'INR',
     status: 'created',
     checkout_snapshot: snapshot,
@@ -279,6 +300,7 @@ const finalizePaidPayment = async (
         state: new Types.ObjectId(snapshot.shipping_address.state),
       },
       pricing: snapshot.pricing,
+      free_delivery: Boolean(snapshot.free_delivery || snapshot.pricing?.is_free_delivery),
       payment: {
         method: 'online',
         status: 'paid',
@@ -390,32 +412,15 @@ export const refundPayment = async (orderId: string, reason?: string) => {
 
   const payment = await Payment.findOne({ order: order._id as any, status: 'paid' });
   if (!payment) {
-    if (order.payment?.status === 'paid' || order.payment?.status === 'refund_pending') {
-      await Order.findByIdAndUpdate(order._id, {
-        $set: { 'payment.status': 'refunded' },
-      });
-      await Order.updateStatus(order._id, 'cancelled', reason ?? 'Manual refund approved');
-      return {
-        refund_id: `manual_rfnd_${Date.now()}`,
-        amount_refunded: order.pricing?.total || 0,
-        status: 'processed',
-      };
-    }
-    throw new ApiError(400, 'No successful payment found for this order to refund');
+    throw new ApiError(400, 'No successful payment found for this order to refund', 'NO_PAID_PAYMENT');
   }
 
   if (!payment.razorpay_payment_id) {
-    payment.status = 'refunded';
-    await payment.save();
-    await Order.findByIdAndUpdate(order._id, {
-      $set: { 'payment.status': 'refunded' },
-    });
-    await Order.updateStatus(order._id, 'cancelled', reason ?? 'Order refunded');
-    return {
-      refund_id: `rfnd_${Date.now()}`,
-      amount_refunded: payment.amount || order.pricing?.total || 0,
-      status: 'processed',
-    };
+    throw new ApiError(
+      400,
+      'Cannot process refund: missing Razorpay payment ID for this payment',
+      'MISSING_GATEWAY_PAYMENT_ID'
+    );
   }
 
   // Full refund of payment amount
@@ -428,15 +433,20 @@ export const refundPayment = async (orderId: string, reason?: string) => {
 
     refund = await razorpayInstance.payments.refund(payment.razorpay_payment_id, refundParams);
   } catch (err: any) {
-    const errMsg = err.error?.description || err.message || '';
-    if (errMsg.toLowerCase().includes('already been refunded') || errMsg.toLowerCase().includes('not found') || errMsg.toLowerCase().includes('bad request')) {
-      refund = { id: `rfnd_sim_${Date.now()}`, amount: refundAmountPaise, status: 'processed' };
-    } else {
-      throw new ApiError(400, errMsg || 'Refund failed at gateway');
-    }
+    const errMsg =
+      err?.error?.description ||
+      err?.error?.reason ||
+      err?.message ||
+      'Refund failed at payment gateway';
+    throw new ApiError(400, `Refund failed at gateway: ${errMsg}`, 'REFUND_GATEWAY_ERROR');
   }
 
-  const isFullRefund = refundAmountPaise === toPaise(payment.amount);
+  if (!refund || !refund.id) {
+    throw new ApiError(502, 'Payment gateway did not confirm the refund', 'REFUND_NOT_CONFIRMED');
+  }
+
+  const refundedPaise = typeof refund.amount === 'number' ? refund.amount : refundAmountPaise;
+  const isFullRefund = refundedPaise >= toPaise(payment.amount);
 
   payment.status = isFullRefund ? 'refunded' : 'paid'; // partial refund keeps status as 'paid'
   await payment.save();
@@ -451,7 +461,7 @@ export const refundPayment = async (orderId: string, reason?: string) => {
 
   return {
     refund_id: refund.id,
-    amount_refunded: toRupees(refund.amount as number),
+    amount_refunded: toRupees(refundedPaise),
     status: refund.status,
   };
 };

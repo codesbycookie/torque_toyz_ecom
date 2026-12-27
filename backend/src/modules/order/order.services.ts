@@ -29,6 +29,57 @@ export const getShippingSlab = async (stateId: any, totalWeight: number) => {
   return slab;
 };
 
+export const calculateOrderPricing = async (
+  items: { price: number; weight: number; quantity: number }[],
+  stateId: any
+) => {
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const total_weight = items.reduce((sum, i) => sum + i.weight * i.quantity, 0);
+
+  const [loc, rawFreeDelivery, settingGst, settingPlatformFee] = await Promise.all([
+    Location.findById(stateId).select("deliverable free_delivery").lean(),
+    Setting.get("free_delivery"),
+    Setting.get("gst_percentage"),
+    Setting.get("platform_fee"),
+  ]);
+
+  if (!loc || !loc.deliverable) {
+    throw new ApiError(400, "Shipping is not available for the selected location");
+  }
+
+  const isGlobalFreeDelivery = rawFreeDelivery === true || rawFreeDelivery === "true";
+  const free_delivery = isGlobalFreeDelivery || loc.free_delivery === true;
+
+  let shipping_cost = 0;
+  if (!free_delivery) {
+    const slab = await getShippingSlab(stateId, total_weight);
+    if (!slab) {
+      throw new ApiError(400, "No delivery rate available for this location/weight");
+    }
+    shipping_cost = slab.rate;
+  }
+
+  const gstRate = typeof settingGst === "number" ? settingGst : 18;
+  const tax = Math.round(subtotal * (gstRate / 100) * 100) / 100;
+
+  const platform_fee =
+    items.length > 0 && typeof settingPlatformFee === "number" && settingPlatformFee > 0
+      ? Math.round(settingPlatformFee * 100) / 100
+      : 0;
+
+  const pricing = {
+    subtotal,
+    tax,
+    platform_fee,
+    total_weight,
+    shipping_cost,
+    is_free_delivery: free_delivery,
+    total: Math.round((subtotal + shipping_cost + tax + platform_fee) * 100) / 100,
+  };
+
+  return { free_delivery, pricing };
+};
+
 export const createOrder = async (userId: string, data: CreateOrderPayload) => {
   const products = await Product.find(
     {
@@ -67,44 +118,10 @@ export const createOrder = async (userId: string, data: CreateOrderPayload) => {
     };
   });
 
-  const subtotal = items.reduce((sum: number, i: IOrderItem) => sum + i.price * i.quantity, 0);
-  const total_weight = items.reduce((sum: number, i: IOrderItem) => sum + i.weight * i.quantity, 0);
-
-  const loc = await Location.findById(data.shipping_address.state)
-    .select("deliverable free_delivery")
-    .lean();
-
-  const slab = await getShippingSlab(data.shipping_address.state, total_weight);
-  if (!slab) {
-    if (!loc || !loc.deliverable) {
-      throw new ApiError(400, "Shipping is not available for the selected location");
-    }
-    throw new ApiError(400, "No delivery rate available for this location/weight");
-  }
-
-  const isGlobalFreeDelivery = await Setting.get("free_delivery");
-  const isFreeDelivery = isGlobalFreeDelivery === true || loc?.free_delivery === true;
-  const shipping_cost = isFreeDelivery ? 0 : slab.rate;
-
-  const settingGst = await Setting.get("gst_percentage");
-  const gstRate = typeof settingGst === "number" ? settingGst : 18;
-  const tax = Math.round(subtotal * (gstRate / 100) * 100) / 100;
-
-  const settingPlatformFee = await Setting.get("platform_fee");
-  const platform_fee =
-    typeof settingPlatformFee === "number" && settingPlatformFee > 0
-      ? Math.round(settingPlatformFee * 100) / 100
-      : 0;
-
-  const pricing = {
-    subtotal,
-    tax,
-    platform_fee,
-    total_weight,
-    shipping_cost,
-    is_free_delivery: Boolean(isFreeDelivery),
-    total: Math.round((subtotal + shipping_cost + tax + platform_fee) * 100) / 100,
-  };
+  const { free_delivery, pricing } = await calculateOrderPricing(
+    items,
+    data.shipping_address.state
+  );
 
   // Atomically reserve stock with $gte guard in deterministic product-ID order
   // to prevent race-condition overselling under concurrent checkouts.
@@ -137,6 +154,7 @@ export const createOrder = async (userId: string, data: CreateOrderPayload) => {
       items,
       shipping_address: data.shipping_address,
       pricing,
+      free_delivery,
       status: "placed",
       payment: { method: data.payment_method },
     });
