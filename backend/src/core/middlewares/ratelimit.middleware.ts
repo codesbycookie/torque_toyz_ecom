@@ -26,7 +26,7 @@ const createLimiter = ({ windowMs, max, message }: LimiterOptions) =>
 // General baseline limit across /api/v1/*
 export const generalApiLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  max: 1000,
   message: 'Too many requests, please try again later',
 });
 
