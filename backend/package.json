@@ -16,6 +16,7 @@
     "seed": "npx tsx src/scripts/seed.ts",
     "seed:admin": "npx tsx src/scripts/seed-admin.ts",
     "dump": "npx tsx src/scripts/dump.ts",
+    "flush": "npx tsx src/scripts/flush-db.ts",
     "seed:products": "npx tsx src/scripts/seed-products.ts"
   },
   "keywords": [],
