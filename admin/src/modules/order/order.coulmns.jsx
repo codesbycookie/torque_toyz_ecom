@@ -181,6 +181,8 @@ export const useOrderColumns = (orders) => {
                             onClick={() => {
                               if (s === "shipped") {
                                 orders.openChangeStatus(order, "shipped");
+                              } else if (s === "cancelled" && order.payment?.status === "paid") {
+                                orders.openRefund(order);
                               } else {
                                 orders.setStatus(order, s);
                               }
