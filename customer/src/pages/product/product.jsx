@@ -505,8 +505,8 @@ export default function ProductsPage() {
             2 columns out of 10 = Exactly 2:8 ratio!
             ======================================================= 
           */}
-          <aside className="hidden lg:block lg:col-span-2">
-            <div className="bg-card border border-border/80 rounded-xl p-4 shadow-2xs">
+          <aside className="hidden lg:block lg:col-span-2 lg:sticky lg:top-32">
+            <div className="bg-card border border-border/80 rounded-xl p-4 shadow-2xs max-h-[calc(100vh-9.5rem)] overflow-y-auto no-scrollbar">
               <FilterPanel />
             </div>
           </aside>
