@@ -174,7 +174,7 @@ export default function ProductDetail() {
 
     products.crud
       .getAll(
-        { category: categoryId, limit: 8 },
+        { category: categoryId, limit: 12 },
         {
           __options: {
             toast: false,
@@ -190,7 +190,7 @@ export default function ProductDetail() {
         const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
         const filtered = list
           .filter((item) => String(item?._id || item?.id) !== String(currentProductId))
-          .slice(0, 8);
+          .slice(0, 10);
         setRelatedProducts(filtered);
       })
       .catch(() => {
@@ -650,10 +650,10 @@ export default function ProductDetail() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-foreground leading-tight">
-                      {settings?.values?.free_delivery ? "Free Delivery" : "Express Delivery"}
+                      Value for Collectors
                     </p>
                     <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
-                      {settings?.values?.free_delivery ? "On all orders nationwide" : "Doorstep courier logistics"}
+                      Curated models built to last
                     </p>
                   </div>
                 </div>
@@ -663,10 +663,10 @@ export default function ProductDetail() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-foreground leading-tight">
-                      Replacement Available
+                      Express Dispatch
                     </p>
                     <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
-                      With appropriate unboxing video
+                      shipping with live tracking
                     </p>
                   </div>
                 </div>
@@ -676,10 +676,10 @@ export default function ProductDetail() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-foreground leading-tight">
-                      Warranty
+                      Armored Packaging
                     </p>
                     <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
-                      Manufacturer warranty
+                      Bubble-wrapped for safety
                     </p>
                   </div>
                 </div>

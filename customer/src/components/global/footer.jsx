@@ -39,7 +39,7 @@ const YoutubeIcon = ({ className = "size-4" }) => (
     className={className}
     aria-hidden="true"
   >
-    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
   </svg>
 );
 
@@ -54,7 +54,67 @@ export default function Footer() {
 
   return (
     <footer className="border-t border-border/80 bg-card dark:bg-neutral-950 text-foreground dark:text-neutral-200 transition-colors">
-      
+      <section className="border-t border-border/60 bg-background/50 py-5">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-xl border border-border/60 bg-card/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border/50 overflow-hidden">
+            <div className="flex items-center gap-3 px-4 py-3">
+              <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <Truck className="size-4 text-primary" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-xs text-foreground leading-tight">
+                  All-India Delivery
+                </p>
+                <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
+                  Reliable courier partners nationwide
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 px-4 py-3">
+              <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <ShieldCheck className="size-4 text-primary" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-xs text-foreground leading-tight">
+                  Secure Checkout
+                </p>
+                <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
+                  256-bit SSL encrypted payments
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 px-4 py-3">
+              <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <RotateCcw className="size-4 text-primary" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-xs text-foreground leading-tight">
+                  Replacement Available
+                </p>
+                <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
+                  With appropriate unboxing video
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 px-4 py-3">
+              <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <Award className="size-4 text-primary" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-xs text-foreground leading-tight">
+                  Collector Certified
+                </p>
+                <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
+                  100% genuine diecast &amp; RC brands
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
       {/* ─── 2. MAIN FOOTER CONTENT ─── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12">
@@ -222,6 +282,8 @@ export default function Footer() {
           </div>
         </div>
       </div>
+
+
     </footer>
   );
 }

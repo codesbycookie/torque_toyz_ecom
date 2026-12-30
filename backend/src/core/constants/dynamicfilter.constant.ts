@@ -158,13 +158,19 @@ export async function dynamicFilter<T extends Document>(
     query.$or = orConditions;
   }
 
-  const sort: Record<string, 1 | -1> = { createdAt: -1 };
+  const sort: Record<string, 1 | -1> = {};
   const sortBy = queryParams.sortBy;
 
   if (sortBy && sortable.includes(sortBy)) {
     sort[sortBy] = queryParams.order === "asc" ? 1 : -1;
+  } else if (defaultSort) {
+    sort[defaultSort as string] = queryParams.order === "desc" ? -1 : 1;
   } else {
-    sort[defaultSort as string] = 1;
+    sort.createdAt = -1;
+  }
+
+  if (!("createdAt" in sort)) {
+    sort.createdAt = -1;
   }
 
   const page = isFullFetch ? 1 : Math.max(1, Number(queryParams.page) || 1);

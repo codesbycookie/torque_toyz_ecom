@@ -546,67 +546,7 @@ export default function Home() {
         </section>
       )}
       {/* ─── 8. BOTTOM TRUST STRIP ──────────────────────────────────── */}
-      <section className="border-t border-border/60 bg-background/50 py-5">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-xl border border-border/60 bg-card/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border/50 overflow-hidden">
-            <div className="flex items-center gap-3 px-4 py-3">
-              <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                <Truck className="size-4 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-semibold text-xs text-foreground leading-tight">
-                  Free Shipping
-                </p>
-                <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
-                  On all prepaid orders over ₹999
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 px-4 py-3">
-              <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                <ShieldCheck className="size-4 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-semibold text-xs text-foreground leading-tight">
-                  Secure Checkout
-                </p>
-                <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
-                  256-bit SSL encrypted payments
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 px-4 py-3">
-              <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                <RotateCcw className="size-4 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-semibold text-xs text-foreground leading-tight">
-                  Replacement Available
-                </p>
-                <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
-                  With appropriate unboxing video
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 px-4 py-3">
-              <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                <Award className="size-4 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-semibold text-xs text-foreground leading-tight">
-                  Collector Certified
-                </p>
-                <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
-                  100% genuine diecast &amp; RC brands
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      
     </div>
   );
 }
