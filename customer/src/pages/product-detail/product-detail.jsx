@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useApi } from "@/core/contexts/api.context";
 import { useAuth } from "@/core/contexts/auth.context";
@@ -18,12 +18,14 @@ import {
   ShieldCheck,
   RotateCcw,
   ChevronLeft,
+  ChevronRight,
   ArrowRight,
   MessageSquarePlus,
   Edit3,
   Trash2,
   CheckCircle2,
   Loader2,
+  ZoomIn,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -47,6 +49,15 @@ export default function ProductDetail() {
   const { loadOnly, loading: isProductLoading } = useLoad();
 
   const [selectedImage, setSelectedImage] = useState(0);
+  const [lensState, setLensState] = useState({
+    active: false,
+    x: 50,
+    y: 50,
+    px: 0,
+    py: 0,
+  });
+  const carouselRef = useRef(null);
+  const imageContainerRef = useRef(null);
   const [reviewRating, setReviewRating] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
   const [reviewComment, setReviewComment] = useState("");
@@ -102,9 +113,51 @@ export default function ProductDetail() {
   useEffect(() => {
     if (product) {
       setSelectedImage(0);
+      setLensState((prev) => ({ ...prev, active: false }));
+      if (carouselRef.current) {
+        carouselRef.current.scrollTo({ left: 0, behavior: "auto" });
+      }
       // addRecentlyViewed(product);
     }
   }, [product?._id]);
+
+  const goToImage = (index) => {
+    const clamped = Math.max(0, Math.min(index, (product?.images?.length || 1) - 1));
+    setSelectedImage(clamped);
+    setLensState((prev) => ({ ...prev, active: false }));
+    if (carouselRef.current) {
+      carouselRef.current.scrollTo({
+        left: clamped * carouselRef.current.clientWidth,
+        behavior: "smooth",
+      });
+    }
+  };
+
+  const handleCarouselScroll = (e) => {
+    const el = e.currentTarget;
+    if (!el.clientWidth) return;
+    const nextIdx = Math.round(el.scrollLeft / el.clientWidth);
+    if (nextIdx !== selectedImage) {
+      setSelectedImage(nextIdx);
+      setLensState((prev) => (prev.active ? { ...prev, active: false } : prev));
+    }
+  };
+
+  const handleLensMove = (e) => {
+    if (e.pointerType && e.pointerType !== "mouse") return;
+    const container = imageContainerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const x = Math.max(0, Math.min(100, (px / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, (py / rect.height) * 100));
+    setLensState({ active: true, x, y, px, py });
+  };
+
+  const handleLensLeave = () => {
+    setLensState((prev) => ({ ...prev, active: false }));
+  };
 
   // Fetch other products from the same category
   useEffect(() => {
@@ -273,31 +326,139 @@ export default function ProductDetail() {
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* ─── LEFT: Images (Sticky) ─────────────────────────── */}
+          {/* ─── LEFT: Images (Sticky until right details finish) ─────── */}
           <div className="lg:col-span-5 xl:col-span-5">
-            <div className="lg:sticky lg:top-24 space-y-4">
-              {/* Main Image */}
-              <div className="aspect-square rounded-xl overflow-hidden bg-muted border flex items-center justify-center">
-                {images[selectedImage] ? (
-                  <img
-                    src={images[selectedImage]}
-                    alt={product.name}
-                    className="size-full object-cover"
-                  />
+            <div className="lg:sticky lg:top-24 space-y-3">
+              {/* Main Image Carousel (Swipeable on mobile + Lens on desktop) */}
+              <div
+                ref={imageContainerRef}
+                onPointerMove={handleLensMove}
+                onPointerLeave={handleLensLeave}
+                className={cn(
+                  "relative aspect-square w-full lg:max-h-[calc(100vh-11rem)] rounded-xl overflow-hidden bg-muted border group",
+                  images[selectedImage] && "lg:cursor-crosshair"
+                )}
+              >
+                {images.length > 0 ? (
+                  <>
+                    <div
+                      ref={carouselRef}
+                      onScroll={handleCarouselScroll}
+                      className="flex size-full overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar touch-pan-x"
+                    >
+                      {images.map((img, idx) => (
+                        <div
+                          key={idx}
+                          className="min-w-full size-full shrink-0 snap-center flex items-center justify-center bg-muted"
+                        >
+                          <img
+                            src={img}
+                            alt={`${product.name}${images.length > 1 ? ` - view ${idx + 1}` : ""}`}
+                            className="size-full object-cover select-none"
+                            draggable={false}
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop Magnifying Lens */}
+                    {lensState.active && images[selectedImage] && (
+                      <div
+                        className="hidden lg:block pointer-events-none absolute z-20 size-44 rounded-full border-2 border-white/90 shadow-2xl ring-1 ring-black/20 bg-no-repeat bg-muted"
+                        style={{
+                          left: `${lensState.px}px`,
+                          top: `${lensState.py}px`,
+                          transform: "translate(-50%, -50%)",
+                          backgroundImage: `url("${images[selectedImage]}")`,
+                          backgroundSize: "250%",
+                          backgroundPosition: `${lensState.x}% ${lensState.y}%`,
+                        }}
+                      />
+                    )}
+
+                    {/* Desktop Zoom Hint */}
+                    {!lensState.active && (
+                      <div className="hidden lg:flex pointer-events-none absolute bottom-3 right-3 z-10 items-center gap-1.5 rounded-full bg-background/85 backdrop-blur-sm border border-border/60 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm opacity-90 group-hover:opacity-0 transition-opacity">
+                        <ZoomIn className="size-3.5 text-primary" />
+                        <span>Hover to zoom</span>
+                      </div>
+                    )}
+
+                    {/* Prev / Next Arrows */}
+                    {images.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            goToImage(selectedImage - 1);
+                          }}
+                          disabled={selectedImage === 0}
+                          aria-label="Previous image"
+                          className={cn(
+                            "absolute left-2.5 top-1/2 -translate-y-1/2 z-10 size-8 rounded-full bg-background/85 backdrop-blur-sm border border-border/60 shadow-sm flex items-center justify-center text-foreground transition-all cursor-pointer",
+                            "opacity-90 lg:opacity-0 lg:group-hover:opacity-100",
+                            selectedImage === 0 && "opacity-30 pointer-events-none"
+                          )}
+                        >
+                          <ChevronLeft className="size-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            goToImage(selectedImage + 1);
+                          }}
+                          disabled={selectedImage === images.length - 1}
+                          aria-label="Next image"
+                          className={cn(
+                            "absolute right-2.5 top-1/2 -translate-y-1/2 z-10 size-8 rounded-full bg-background/85 backdrop-blur-sm border border-border/60 shadow-sm flex items-center justify-center text-foreground transition-all cursor-pointer",
+                            "opacity-90 lg:opacity-0 lg:group-hover:opacity-100",
+                            selectedImage === images.length - 1 && "opacity-30 pointer-events-none"
+                          )}
+                        >
+                          <ChevronRight className="size-4" />
+                        </button>
+                      </>
+                    )}
+
+                    {/* Mobile Swipe Pagination Dots */}
+                    {images.length > 1 && (
+                      <div className="lg:hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 rounded-full bg-background/70 backdrop-blur-sm px-2.5 py-1.5 border border-border/40">
+                        {images.map((_, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => goToImage(idx)}
+                            aria-label={`View image ${idx + 1}`}
+                            className={cn(
+                              "h-1.5 rounded-full transition-all cursor-pointer",
+                              selectedImage === idx
+                                ? "w-4 bg-primary"
+                                : "w-1.5 bg-foreground/35"
+                            )}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </>
                 ) : (
-                  <span className="text-muted-foreground">No image</span>
+                  <div className="size-full flex items-center justify-center">
+                    <span className="text-muted-foreground">No image</span>
+                  </div>
                 )}
               </div>
 
               {/* Thumbnails */}
               {images.length > 1 && (
-                <div className="flex gap-3 overflow-x-auto pb-1">
+                <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
                   {images.map((img, idx) => (
                     <button
                       key={idx}
-                      onClick={() => setSelectedImage(idx)}
+                      type="button"
+                      onClick={() => goToImage(idx)}
                       className={cn(
-                        "shrink-0 size-16 sm:size-20 rounded-lg overflow-hidden border-2 transition-all",
+                        "shrink-0 size-14 sm:size-16 rounded-lg overflow-hidden border-2 transition-all cursor-pointer",
                         selectedImage === idx
                           ? "border-primary"
                           : "border-transparent hover:border-muted-foreground/30"
