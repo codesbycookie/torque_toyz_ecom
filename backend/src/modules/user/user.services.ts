@@ -16,7 +16,7 @@ export const createUser = async (data: CreateUserPayload) => {
 };
 
 export const getAllUsers = async (queries: Record<string, unknown>, role?: Role) => {
-  return dynamicFilter(User, userFilterConfig, queries, {
+  return dynamicFilter(User, userFilterConfig, { role: "user", ...queries }, {
     visibility: getVisibility(role),
   });
 };
