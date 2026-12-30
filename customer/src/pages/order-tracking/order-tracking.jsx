@@ -1266,7 +1266,9 @@ export default function OrderTracking() {
                     <Sparkles className="size-4 text-primary shrink-0" />
                     <span>Secure packaging to prevent damage in transit.</span>
                   </div>
-                  <span className="hidden sm:inline font-medium text-foreground">7-Day Return Guarantee</span>
+                  <span className="hidden sm:inline font-medium text-foreground">
+                    Replacement available with appropriate unboxing video
+                  </span>
                 </div>
               </div>
 

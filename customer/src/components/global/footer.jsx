@@ -54,69 +54,7 @@ export default function Footer() {
 
   return (
     <footer className="border-t border-border/80 bg-card dark:bg-neutral-950 text-foreground dark:text-neutral-200 transition-colors">
-      {/* ─── 1. TOP TRUST BADGES STRIP ─── */}
-      <div className="border-b border-border/80 bg-muted/40 dark:bg-neutral-900/50 py-6 sm:py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-            <div className="flex items-center gap-3 p-2 rounded-xl">
-              <div className="size-10 sm:size-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-2xs">
-                <Truck className="size-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-heading font-bold text-xs sm:text-sm text-foreground dark:text-white truncate">
-                  Free Express Shipping
-                </p>
-                <p className="text-[11px] text-muted-foreground dark:text-neutral-400 truncate">
-                  On all prepaid orders over ₹999
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-2 rounded-xl">
-              <div className="size-10 sm:size-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-2xs">
-                <ShieldCheck className="size-5 text-emerald-500" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-heading font-bold text-xs sm:text-sm text-foreground dark:text-white truncate">
-                  100% Genuine Models
-                </p>
-                <p className="text-[11px] text-muted-foreground dark:text-neutral-400 truncate">
-                  Officially licensed manufacturer replicas
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-2 rounded-xl">
-              <div className="size-10 sm:size-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-2xs">
-                <RotateCcw className="size-5 text-sky-500" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-heading font-bold text-xs sm:text-sm text-foreground dark:text-white truncate">
-                  7-Day Easy Returns
-                </p>
-                <p className="text-[11px] text-muted-foreground dark:text-neutral-400 truncate">
-                  Instant replacement for transit flaws
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-2 rounded-xl">
-              <div className="size-10 sm:size-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-2xs">
-                <Award className="size-5 text-amber-500" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-heading font-bold text-xs sm:text-sm text-foreground dark:text-white truncate">
-                  Armored Packaging
-                </p>
-                <p className="text-[11px] text-muted-foreground dark:text-neutral-400 truncate">
-                  Triple-layer collector box cushioning
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
+      
       {/* ─── 2. MAIN FOOTER CONTENT ─── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12">

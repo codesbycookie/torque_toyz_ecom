@@ -478,40 +478,46 @@ export default function ProductDetail() {
             <Separator />
 
             {/* Delivery & Services */}
-            <div className="space-y-4">
-              <h3 className="font-semibold">Delivery & Services</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="flex items-start gap-3">
-                  <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <Truck className="size-5 text-primary" />
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Delivery & Services
+              </h3>
+              <div className="rounded-xl border border-border/60 bg-card/70 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/50 overflow-hidden">
+                <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+                  <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <Truck className="size-4 text-primary" />
                   </div>
-                  <div>
-                    <p className="text-sm font-medium">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground leading-tight">
                       {settings?.values?.free_delivery ? "Free Delivery" : "Express Delivery"}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
                       {settings?.values?.free_delivery ? "On all orders nationwide" : "Doorstep courier logistics"}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-start gap-3">
-                  <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <RotateCcw className="size-5 text-primary" />
+                <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+                  <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <RotateCcw className="size-4 text-primary" />
                   </div>
-                  <div>
-                    <p className="text-sm font-medium">7 Days Replacement</p>
-                    <p className="text-xs text-muted-foreground">
-                      Easy return policy
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground leading-tight">
+                      Replacement Available
+                    </p>
+                    <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
+                      With appropriate unboxing video
                     </p>
                   </div>
                 </div>
-                <div className="flex items-start gap-3">
-                  <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <ShieldCheck className="size-5 text-primary" />
+                <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+                  <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <ShieldCheck className="size-4 text-primary" />
                   </div>
-                  <div>
-                    <p className="text-sm font-medium">Warranty</p>
-                    <p className="text-xs text-muted-foreground">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground leading-tight">
+                      Warranty
+                    </p>
+                    <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
                       Manufacturer warranty
                     </p>
                   </div>

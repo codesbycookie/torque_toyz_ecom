@@ -373,7 +373,7 @@ export function CartOrderSummary({
           </div>
           <div className="flex items-center gap-2">
             <RotateCcw className="size-4 text-primary shrink-0" />
-            <span>7-Day Return / Replacement Guarantee</span>
+            <span>Replacement available with appropriate unboxing video</span>
           </div>
         </div>
       </div>

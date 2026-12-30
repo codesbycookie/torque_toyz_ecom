@@ -739,7 +739,7 @@ export default function Orders() {
 
                               <p className="text-[11px] text-muted-foreground">
                                 {isDelivered
-                                  ? "Eligible for 7-day return / replacement guarantee"
+                                  ? "Replacement available with appropriate unboxing video"
                                   : isCancelled
                                     ? "Item cancelled and restocked into inventory"
                                     : "Securely packed with original documentation"}
