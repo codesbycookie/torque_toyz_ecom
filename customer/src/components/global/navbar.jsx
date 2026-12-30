@@ -838,6 +838,41 @@ export default function Navbar() {
             </Link>
           )}
 
+          {/* Mobile Wishlist Button */}
+          <Link
+            to="/wishlist"
+            className={cn(
+              "md:hidden flex items-center justify-center px-2.5 py-1.5 sm:py-2 rounded-xl transition-all relative group cursor-pointer active:scale-95 border",
+              location.pathname === "/wishlist"
+                ? "bg-primary text-primary-foreground border-primary shadow-[0_0_15px_rgba(239,68,68,0.3)]"
+                : "bg-muted/40 hover:bg-muted/80 text-foreground border-border/70 hover:border-border"
+            )}
+            aria-label="Wishlist"
+          >
+            <div className="relative flex items-center justify-center">
+              <Heart
+                className={cn(
+                  "size-4.5 transition-transform group-hover:scale-105",
+                  location.pathname === "/wishlist"
+                    ? "text-primary-foreground fill-primary-foreground"
+                    : "text-foreground group-hover:text-primary"
+                )}
+              />
+              {wishlistItemCount > 0 && (
+                <span
+                  className={cn(
+                    "absolute -top-2 -right-2.5 flex min-w-4.5 h-4.5 px-1 items-center justify-center rounded-full text-[9px] font-mono font-bold shadow-xs",
+                    location.pathname === "/wishlist"
+                      ? "bg-neutral-950 text-white ring-1 ring-white/30"
+                      : "bg-primary text-primary-foreground shadow-[0_0_8px_rgba(239,68,68,0.5)]"
+                  )}
+                >
+                  {wishlistItemCount > 99 ? "99+" : wishlistItemCount}
+                </span>
+              )}
+            </div>
+          </Link>
+
           {/* Cart Button */}
           <Link
             to="/cart"
