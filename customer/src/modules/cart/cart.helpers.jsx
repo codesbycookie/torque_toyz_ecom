@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/core/contexts/auth.context';
@@ -134,14 +134,18 @@ export function useCheckoutSession({ cart, locations: locationModule, payments, 
   const [storedAddresses, setStoredAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
 
+  const hasLoadedLocationsRef = useRef(false);
+
   useEffect(() => {
-    if (locationModule) {
+    if (locationModule && !hasLoadedLocationsRef.current) {
+      hasLoadedLocationsRef.current = true;
       load(locationModule);
     }
     try {
       localStorage.removeItem("torque_garage_addresses");
     } catch {}
-  }, [locationModule, load]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const savedAddresses = useMemo(() => {
     return combineSavedAddresses(user, storedAddresses);

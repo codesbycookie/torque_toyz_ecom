@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -68,12 +68,21 @@ export function SearchableLocationSelect({
   const [isSearching, setIsSearching] = useState(false);
   const [apiLocations, setApiLocations] = useState(null);
 
-  // Initial load if empty
+  const fetchLocationsRef = useRef(locationsApi?.fetchLocations);
+  fetchLocationsRef.current = locationsApi?.fetchLocations;
+  const hasFetchedInitialRef = useRef(false);
+
+  // Initial load if empty (run at most once per open cycle)
   useEffect(() => {
-    if (open && (!propLocations || propLocations.length === 0)) {
-      locationsApi.fetchLocations?.({ limit: 100, sortBy: "state", order: "asc" });
+    if (!open) {
+      hasFetchedInitialRef.current = false;
+      return;
     }
-  }, [open, propLocations, locationsApi]);
+    if (!hasFetchedInitialRef.current && (!propLocations || propLocations.length === 0)) {
+      hasFetchedInitialRef.current = true;
+      fetchLocationsRef.current?.({ limit: 100, sortBy: "state", order: "asc" });
+    }
+  }, [open, propLocations?.length]);
 
   // Live Debounced Backend Search using proper API
   useEffect(() => {
@@ -88,7 +97,7 @@ export function SearchableLocationSelect({
     const timer = setTimeout(async () => {
       try {
         setIsSearching(true);
-        const res = await locationsApi.fetchLocations?.({
+        const res = await fetchLocationsRef.current?.({
           search: trimmed,
           limit: 50,
           sortBy: "state",
@@ -107,7 +116,7 @@ export function SearchableLocationSelect({
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [search, open, locationsApi]);
+  }, [search, open]);
 
   // Combined source list
   const sourceList = apiLocations || (propLocations && propLocations.length > 0 ? propLocations : locationsApi.list || []);
@@ -301,11 +310,20 @@ export function AddressModalDialog({
   const { locations: locationsApi } = useApi();
   const backendLocations = locations && locations.length > 0 ? locations : (locationsApi?.list || []);
 
+  const modalFetchLocationsRef = useRef(locationsApi?.fetchLocations);
+  modalFetchLocationsRef.current = locationsApi?.fetchLocations;
+  const hasRequestedModalLocationsRef = useRef(false);
+
   useEffect(() => {
-    if (isOpen && backendLocations.length === 0 && locationsApi?.fetchLocations) {
-      locationsApi.fetchLocations({ full: true });
+    if (!isOpen) {
+      hasRequestedModalLocationsRef.current = false;
+      return;
     }
-  }, [isOpen, backendLocations.length, locationsApi]);
+    if (backendLocations.length === 0 && !hasRequestedModalLocationsRef.current) {
+      hasRequestedModalLocationsRef.current = true;
+      modalFetchLocationsRef.current?.({ full: true });
+    }
+  }, [isOpen, backendLocations.length]);
 
   // Use backend locations exclusively
   const availableStates = useMemo(() => {
@@ -362,7 +380,8 @@ export function AddressModalDialog({
     if (isOpen) {
       setModalForm(getInitialForm(initialData));
     }
-  }, [isOpen, initialData, availableStates]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialData]);
 
   const handleChange = (e) => {
     const { id, value, type, checked } = e.target;

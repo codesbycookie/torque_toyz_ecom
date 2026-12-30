@@ -87,8 +87,9 @@ export const AuthProvider = ({ children }) => {
         } else {
           setUser(null);
         }
-      } catch {
-        if (mounted) {
+      } catch (err) {
+        const status = err?.response?.status;
+        if (mounted && (status === 401 || status === 403)) {
           setUser(null);
         }
       } finally {

@@ -1,18 +1,47 @@
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import jwt from 'jsonwebtoken';
+import type { Request } from 'express';
 
 interface LimiterOptions {
   windowMs: number;
   max: number;
   message: string;
+  useUserKey?: boolean;
 }
 
-const createLimiter = ({ windowMs, max, message }: LimiterOptions) =>
+const getUserIdFromRequest = (req: Request): string | null => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) return null;
+
+  const authHeader = req.headers?.authorization;
+  const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : undefined;
+  const token = (req as any).cookies?.access_token || bearerToken;
+
+  if (!token) return null;
+
+  try {
+    const decoded = jwt.verify(token, secret) as Record<string, any>;
+    const userId = decoded?.id || decoded?._id || decoded?.userId;
+    return userId ? String(userId) : null;
+  } catch {
+    return null;
+  }
+};
+
+const createLimiter = ({ windowMs, max, message, useUserKey = false }: LimiterOptions) =>
   rateLimit({
     windowMs,
     max,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     skip: () => process.env.NODE_ENV === 'test',
+    keyGenerator: (req: Request) => {
+      if (useUserKey) {
+        const userId = getUserIdFromRequest(req);
+        if (userId) return `user:${userId}`;
+      }
+      return ipKeyGenerator(req.ip || 'unknown');
+    },
     handler: (_req, res) => {
       res.status(429).json({
         success: false,
@@ -23,10 +52,11 @@ const createLimiter = ({ windowMs, max, message }: LimiterOptions) =>
     },
   });
 
-// General baseline limit across /api/v1/*
+// General baseline limit across /api/v1/* (keyed by userId when authenticated, IP for guests)
 export const generalApiLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   max: 1000,
+  useUserKey: true,
   message: 'Too many requests, please try again later',
 });
 
