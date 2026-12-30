@@ -732,7 +732,7 @@ export default function ProductsPage() {
 
             {/* Products Render Area */}
             {loading.getAll && list.length === 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
                 {Array.from({ length: pageSize }).map((_, i) => (
                   <AmazonProductCardSkeleton key={i} />
                 ))}
@@ -763,7 +763,7 @@ export default function ProductsPage() {
                   /* Amazon Grid Type Structure (driven 100% by backend data) */
                   <div
                     className={cn(
-                      "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5 transition-opacity duration-150",
+                      "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 transition-opacity duration-150",
                       loading.getAll && "opacity-60 pointer-events-none"
                     )}
                   >

@@ -565,8 +565,8 @@ export const AmazonProductCard = memo(function AmazonProductCard({
       onClick={handleCardClick}
       className="group relative flex flex-row sm:flex-col justify-between h-auto sm:h-full bg-card hover:bg-card/95 border border-border/70 hover:border-primary/50 rounded-xl overflow-hidden shadow-xs hover:shadow-lg transition-all duration-200 cursor-pointer"
     >
-      {/* Media Area (Horizontal thumbnail on mobile, Top square on desktop) */}
-      <div className="relative w-32 xs:w-36 sm:w-full shrink-0 aspect-square overflow-hidden bg-muted/20 dark:bg-muted/10 flex items-center justify-center border-r sm:border-r-0 sm:border-b border-border/40">
+      {/* Media Area (Horizontal thumbnail on mobile, compact 4:3 on desktop) */}
+      <div className="relative w-28 xs:w-32 sm:w-full shrink-0 aspect-square sm:aspect-[4/3] overflow-hidden bg-muted/20 dark:bg-muted/10 flex items-center justify-center border-r sm:border-r-0 sm:border-b border-border/40">
         {firstImage ? (
           <img
             src={firstImage}
@@ -645,28 +645,28 @@ export const AmazonProductCard = memo(function AmazonProductCard({
       </div>
 
       {/* Product Details Area (Right on mobile, Bottom on desktop) */}
-      <div className="p-3 sm:p-4 flex flex-col flex-1 justify-between gap-2 min-w-0">
-        <div className="space-y-1 sm:space-y-1.5">
+      <div className="p-2.5 sm:p-3 flex flex-col flex-1 justify-between gap-1.5 min-w-0">
+        <div className="space-y-0.5 sm:space-y-1">
           {/* Category */}
           {product.category?.name && (
-            <p className="text-[10px] sm:text-[11px] font-medium uppercase tracking-wider text-muted-foreground line-clamp-1">
+            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground line-clamp-1">
               {product.category.name}
             </p>
           )}
 
           {/* Title */}
-          <h3 className="font-semibold text-xs sm:text-[15px] leading-snug line-clamp-2 text-foreground group-hover:text-primary transition-colors">
+          <h3 className="font-semibold text-xs sm:text-[13px] leading-snug line-clamp-2 text-foreground group-hover:text-primary transition-colors">
             {product.name}
           </h3>
 
           {/* Star Rating */}
-          <div className="flex items-center gap-1 sm:gap-1.5 text-xs pt-0.5">
+          <div className="flex items-center gap-1 text-xs pt-0.5">
             <div className="flex items-center">
               {Array.from({ length: 5 }).map((_, i) => (
                 <Star
                   key={i}
                   className={cn(
-                    "size-2.5 sm:size-3.5",
+                    "size-2.5 sm:size-3",
                     avgRating && i < Math.round(Number(avgRating))
                       ? "fill-amber-400 text-amber-400"
                       : "text-muted-foreground/30 fill-muted-foreground/10"
@@ -675,34 +675,34 @@ export const AmazonProductCard = memo(function AmazonProductCard({
               ))}
             </div>
             {avgRating ? (
-              <span className="text-muted-foreground font-medium text-[10px] sm:text-[11px]">
+              <span className="text-muted-foreground font-medium text-[10px]">
                 {avgRating} ({reviews.length})
               </span>
             ) : (
-              <span className="text-muted-foreground/60 text-[10px] sm:text-[11px]">(New)</span>
+              <span className="text-muted-foreground/60 text-[10px]">(New)</span>
             )}
           </div>
 
           {/* Price & Slash Price Block */}
-          <div className="pt-0.5 sm:pt-1 space-y-0.5">
-            <div className="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
-              <span className="text-sm sm:text-lg font-bold tracking-tight text-foreground">
+          <div className="pt-0.5 space-y-0.5">
+            <div className="flex items-baseline gap-1.5 flex-wrap">
+              <span className="text-sm sm:text-base font-bold tracking-tight text-foreground">
                 ₹{Number(price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
               {hasDiscount && (
-                <span className="text-[11px] sm:text-xs text-muted-foreground line-through">
+                <span className="text-[10px] sm:text-[11px] text-muted-foreground line-through">
                   ₹{Number(slashPrice).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               )}
               {hasDiscount && discountPercent > 0 && (
-                <span className="text-[11px] sm:text-xs font-semibold text-primary">
+                <span className="text-[10px] sm:text-[11px] font-semibold text-primary">
                   ({discountPercent}% off)
                 </span>
               )}
             </div>
 
             {/* Delivery Promise */}
-            <p className="text-[10px] sm:text-[11px] text-muted-foreground">
+            <p className="text-[10px] text-muted-foreground">
               <span className="font-semibold text-primary">Express delivery</span>{" "}
               available
             </p>
@@ -710,7 +710,7 @@ export const AmazonProductCard = memo(function AmazonProductCard({
         </div>
 
         {/* Action Button */}
-        <div className="pt-1.5 sm:pt-2">
+        <div className="pt-1">
           <CartQuantityControl
             product={product}
             onAddToCart={onAddToCart}
