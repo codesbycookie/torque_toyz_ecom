@@ -168,7 +168,7 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground">
       {/* ─── 1. HERO CAROUSEL ────────────────── */}
       <section className="relative overflow-hidden border-b border-border/80 bg-neutral-950">
-        <div className="relative min-h-[400px] sm:min-h-[480px] lg:min-h-[540px] flex items-center">
+        <div className="relative min-h-[calc(100svh-4rem)] sm:min-h-[480px] lg:min-h-[540px] flex items-center">
           {/* Background image & multi-directional cinematic gradient blend */}
           <div className="absolute inset-0 z-0 overflow-hidden">
             <img
