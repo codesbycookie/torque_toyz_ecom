@@ -10,7 +10,7 @@ const loadPublicHomeData = async () => {
     await Promise.all([
       Category.find({ deleted: false, active: true })
         .select('name slug description images')
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: 1 })
         .lean(),
       Product.find({ deleted: false, active: true })
         .populate('category', 'name slug')

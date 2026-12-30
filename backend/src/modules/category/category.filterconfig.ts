@@ -5,5 +5,5 @@ export const categoryFilterConfig: FilterConfig<ICategory> = {
   searchable: ['name', 'slug'],
   filterable: ['active', 'deleted'],
   sortable: ['name', 'createdAt', 'active'],
-  defaultSort: 'name',
+  defaultSort: 'createdAt',
 };

@@ -159,7 +159,7 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
 
         if (['getOne', 'getBySlug', 'getProductBySlug'].includes(key)) {
           store?.setCurrent?.(data);
-        } else if (SET_KEYS.includes(key)) {
+        } else if (SET_KEYS.includes(key) && !callOptions.skipStore) {
           if (Array.isArray(data)) {
             store?.set?.(data);
           } else if (isCompositeCollection && data && typeof data === 'object') {

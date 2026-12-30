@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   RotateCcw,
   ChevronLeft,
+  ArrowRight,
   MessageSquarePlus,
   Edit3,
   Trash2,
@@ -26,7 +27,11 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { CartQuantityControl } from "@/modules/product/product.components";
+import {
+  CartQuantityControl,
+  AmazonProductCard,
+  AmazonProductCardSkeleton,
+} from "@/modules/product/product.components";
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -47,13 +52,18 @@ export default function ProductDetail() {
   const [reviewComment, setReviewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
   const [isEditingReview, setIsEditingReview] = useState(false);
+  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [loadingRelated, setLoadingRelated] = useState(false);
 
   // Get product from module
   const product = products.current;
   const storeLoading = products.loading;
 
   const wishlistItems = wishlist.state || wishlist.list || [];
-  const isWishlisted = Boolean(product?.is_in_wishlist) || wishlistItems.some((p) => p._id === product?._id);
+  const wishlistedIds = user
+    ? wishlistItems.map((p) => String(p?._id || p?.id || p || ""))
+    : [];
+  const isWishlisted = Boolean(product?.is_in_wishlist) || wishlistItems.some((p) => String(p?._id || p?.id || p || "") === String(product?._id));
 
   // Sync with global breadcrumb strip
   useEffect(() => {
@@ -95,6 +105,53 @@ export default function ProductDetail() {
       // addRecentlyViewed(product);
     }
   }, [product?._id]);
+
+  // Fetch other products from the same category
+  useEffect(() => {
+    const categoryId = product?.category?._id || product?.category?.id || (typeof product?.category === "string" ? product.category : null);
+    const currentProductId = product?._id || product?.id;
+    if (!categoryId || !currentProductId) {
+      setRelatedProducts([]);
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    setLoadingRelated(true);
+
+    products.crud
+      .getAll(
+        { category: categoryId, limit: 8 },
+        {
+          __options: {
+            toast: false,
+            error: false,
+            silent: true,
+            skipStore: true,
+            signal: controller.signal,
+          },
+        }
+      )
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+        const filtered = list
+          .filter((item) => String(item?._id || item?.id) !== String(currentProductId))
+          .slice(0, 8);
+        setRelatedProducts(filtered);
+      })
+      .catch(() => {
+        if (active) setRelatedProducts([]);
+      })
+      .finally(() => {
+        if (active) setLoadingRelated(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [product?._id, product?.category]);
 
   if (isProductLoading || storeLoading?.getOne) {
     return <ProductDetailSkeleton />;
@@ -678,6 +735,74 @@ export default function ProductDetail() {
             )}
           </div>
         </div>
+
+        {/* ─── More Products in Same Category ─── */}
+        {(loadingRelated || relatedProducts.length > 0) && product?.category && (
+          <section className="mt-14 pt-8 border-t border-border/80 space-y-6">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                  More in {product.category?.name || "this Category"}
+                </h2>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                  Explore similar models from the same collection
+                </p>
+              </div>
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="rounded-xl text-xs font-semibold gap-1.5 shrink-0 hover:border-primary hover:text-primary"
+              >
+                <Link
+                  to={`/products?category=${product.category?._id || product.category?.id || product.category}`}
+                >
+                  <span>View All</span>
+                  <ArrowRight className="size-3.5" />
+                </Link>
+              </Button>
+            </div>
+
+            {loadingRelated ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <AmazonProductCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
+                {relatedProducts.map((item) => {
+                  const itemId = String(item?._id || item?.id || "");
+                  const isItemWishlisted =
+                    wishlistedIds.includes(itemId) || Boolean(item?.is_in_wishlist);
+                  return (
+                    <AmazonProductCard
+                      key={itemId}
+                      product={item}
+                      onAddToCart={(prod) => {
+                        if (!user) {
+                          toast.error("Please login to add items to your cart");
+                          navigate("/login");
+                          return;
+                        }
+                        return cart.addToCart(prod, 1);
+                      }}
+                      onToggleWishlist={(prod) => {
+                        if (!user) {
+                          toast.error("Please login to manage your wishlist");
+                          navigate("/login");
+                          return;
+                        }
+                        wishlist.toggle(prod, isItemWishlisted);
+                      }}
+                      isWishlisted={isItemWishlisted}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

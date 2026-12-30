@@ -273,289 +273,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ─── 3. AMAZON-STYLE OVERLAPPING CATEGORY & FEATURE CARDS ────── */}
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 -mt-4 sm:-mt-16 relative z-30 mb-12 sm:mb-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-          {/* Card 1: Shop Categories Quick Jump */}
-          <div className="bg-card border border-border/80 rounded-2xl p-5 sm:p-6 shadow-lg hover:shadow-xl hover:border-primary/40 transition-all duration-300 flex flex-col justify-between group">
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-foreground mb-4 flex items-center justify-between">
-                <span>Top Categories</span>
-                <Car className="size-4 text-primary opacity-80 group-hover:opacity-100 transition-opacity" />
-              </h3>
-              <div className="grid grid-cols-2 gap-2.5">
-                {(categoriesList.length > 0
-                  ? categoriesList.slice(0, 4)
-                  : [
-                      { name: "Diecast Models" },
-                      { name: "RC Cars" },
-                      { name: "F1 Collectibles" },
-                      { name: "Supercars" },
-                    ]
-                ).map((cat, i) => {
-                  const catId = cat._id || cat.slug || cat.id;
-                  const catImage = cat.images?.[0];
-                  return (
-                    <button
-                      key={catId || i}
-                      title={cat.name}
-                      onClick={() =>
-                        navigate(
-                          catId ? `/products?category=${catId}` : "/products",
-                        )
-                      }
-                      className="group/item p-2 rounded-xl bg-muted/30 hover:bg-primary/10 border border-border/50 hover:border-primary/40 text-left transition-all duration-200 cursor-pointer"
-                    >
-                      <div className="aspect-[4/3] rounded-lg overflow-hidden bg-muted mb-1.5 border border-border/40 flex items-center justify-center">
-                        {catImage ? (
-                          <img
-                            src={optimizeImageUrl(catImage, { width: 400 })}
-                            alt={cat.name}
-                            loading="lazy"
-                            className="size-full object-cover group-hover/item:scale-105 transition-transform duration-300"
-                          />
-                        ) : (
-                          <Car className="size-5 text-muted-foreground/60 group-hover/item:text-primary transition-colors" />
-                        )}
-                      </div>
-                      <p className="text-[11px] font-bold text-foreground group-hover/item:text-primary truncate transition-colors">
-                        {cat.name}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <button
-              onClick={() => navigate("/products")}
-              className="text-xs font-semibold text-primary hover:underline pt-4 mt-1 block text-left transition-colors cursor-pointer"
-            >
-              See all categories →
-            </button>
-          </div>
-
-          {/* Card 2: Featured Pick of the Week */}
-          <div className="bg-card border border-border/80 rounded-2xl p-5 sm:p-6 shadow-lg hover:shadow-xl hover:border-primary/40 transition-all duration-300 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-base sm:text-lg font-bold text-foreground">
-                  Today's Top Pick
-                </h3>
-                <Badge
-                  variant="secondary"
-                  className="bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5"
-                >
-                  Featured
-                </Badge>
-              </div>
-              {featuredPicks[0] ? (
-                <div
-                  onClick={() =>
-                    navigate(
-                      `/products/${
-                        featuredPicks[0].slug || featuredPicks[0]._id
-                      }`,
-                    )
-                  }
-                  className="cursor-pointer group/pick space-y-3"
-                >
-                  <div className="aspect-video rounded-xl bg-muted/40 overflow-hidden flex items-center justify-center border border-border/50">
-                    <img
-                      src={optimizeImageUrl(
-                        featuredPicks[0].images?.[0] || "/cars/bmw_m4_gt3.jpg",
-                        { width: 700 }
-                      )}
-                      alt={featuredPicks[0].name}
-                      loading="lazy"
-                      className="size-full object-cover group-hover/pick:scale-105 transition-transform duration-300"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-bold text-foreground group-hover/pick:text-primary line-clamp-1 transition-colors">
-                      {featuredPicks[0].name}
-                    </p>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-base font-extrabold text-foreground">
-                        ₹{Number(featuredPicks[0].price || 0).toLocaleString()}
-                      </span>
-                      <span className="text-[10px] text-primary font-bold">
-                        {settings?.values?.free_delivery ? "Free Delivery" : "Express Delivery"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground py-8 text-center">
-                  Loading top pick...
-                </p>
-              )}
-            </div>
-            <button
-              onClick={() => navigate("/products?sort=latest")}
-              className="text-xs font-semibold text-primary hover:underline pt-4 block text-left transition-colors"
-            >
-              See featured collection →
-            </button>
-          </div>
-
-          {/* Card 3: Affordable Deals Under ₹2,500 */}
-          <div className="bg-card border border-border/80 rounded-2xl p-5 sm:p-6 shadow-lg hover:shadow-xl hover:border-primary/40 transition-all duration-300 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base sm:text-lg font-bold text-foreground">
-                  Budget Picks
-                </h3>
-                <span className="text-xs text-amber-500 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full">
-                  Under ₹2,500
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                {underPricePicks.slice(0, 4).map((item) => (
-                  <div
-                    key={item._id}
-                    onClick={() =>
-                      navigate(`/products/${item.slug || item._id}`)
-                    }
-                    className="cursor-pointer group/deal p-2 rounded-xl bg-muted/30 hover:bg-muted/50 border border-transparent hover:border-border/60 transition-all duration-200"
-                  >
-                    <div className="aspect-square rounded-lg overflow-hidden bg-background mb-1.5 border border-border/40 flex items-center justify-center">
-                      <img
-                        src={optimizeImageUrl(
-                          item.images?.[0] || "/cars/shelby_cobra.jpg",
-                          { width: 400 }
-                        )}
-                        alt={item.name}
-                        loading="lazy"
-                        className="size-full object-cover group-hover/deal:scale-105 transition-transform duration-300"
-                      />
-                    </div>
-                    <p className="text-[11px] font-semibold text-foreground line-clamp-1 text-center">
-                      ₹{Number(item.price || 0).toLocaleString()}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <button
-              onClick={() => navigate("/products?sort=price-low")}
-              className="text-xs font-semibold text-primary hover:underline pt-4 block text-left transition-colors"
-            >
-              Shop all budget deals →
-            </button>
-          </div>
-
-          {/* Card 4: Trust & Authenticity Guarantee */}
-          <div className="bg-gradient-to-br from-card via-card to-primary/5 border border-border/80 rounded-2xl p-5 sm:p-6 shadow-lg hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="flex items-center gap-2.5">
-                <Award className="size-5 text-primary shrink-0" />
-                <h3 className="text-base sm:text-lg font-bold text-foreground">
-                  Why Torque Toyzz?
-                </h3>
-              </div>
-              <ul className="space-y-3 text-xs text-muted-foreground">
-                <li className="flex items-start gap-2.5">
-                  <ShieldCheck className="size-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-foreground">100% Authentic:</strong>{" "}
-                    Directly imported officially licensed collectibles.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <Truck className="size-4 text-primary shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-foreground">
-                      Armored Shipping:
-                    </strong>{" "}
-                    Triple-bubble wrapped collector box protection.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <RotateCcw className="size-4 text-blue-500 shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-foreground">
-                      Easy 7-Day Returns:
-                    </strong>{" "}
-                    Hassle-free replacement policy.
-                  </span>
-                </li>
-              </ul>
-            </div>
-            <Button
-              size="sm"
-              onClick={() => navigate("/products")}
-              className="w-full mt-5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs h-9"
-            >
-              Start Shopping
-            </Button>
-          </div>
-        </div>
-      </div>
-      {/* ─── 4. TRENDING RELEASES SECTION (REAL BACKEND PRODUCTS) ──── */}
-      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex items-center justify-between mb-6 border-b border-border/80 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center">
-              <TrendingUp className="size-4.5 text-primary" />
-            </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-foreground">
-                Trending Releases &amp; New Arrivals
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Hand-picked high detail diecast and RC cars ready to ship
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate("/products?sort=latest")}
-            className="text-xs font-semibold text-primary hover:text-primary hover:bg-primary/10"
-          >
-            View all
-            <ArrowRight className="ml-1 size-3.5" />
-          </Button>
-        </div>
-
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <AmazonProductCardSkeleton key={i} />
-            ))}
-          </div>
-        ) : trendingProducts.length === 0 ? (
-          <div className="text-center py-12 border border-dashed rounded-xl">
-            <Package className="size-10 text-muted-foreground mx-auto mb-2 opacity-50" />
-            <p className="text-sm font-semibold text-foreground">
-              No products found
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
-            {trendingProducts.map((product) => (
-              <AmazonProductCard
-                key={product._id}
-                product={product}
-                onAddToCart={handleAddToCart}
-                onToggleWishlist={handleToggleWishlist}
-                isWishlisted={
-                  wishlistedIds.includes(product._id) ||
-                  Boolean(product?.is_in_wishlist)
-                }
-              />
-            ))}
-          </div>
-        )}
-      </section>
-      {/* ─── 5. FULL CATEGORY EXPLORATION TILES ─────────────────────── */}
+      {/* ─── 3. EXPLORE BY CATEGORY (FIRST-CREATED ORDER) ──────────── */}
       {(loading || categoriesList.length > 0) && (
         <section
           id="categories"
-          className="bg-muted/20 border-y border-border/80 py-12 sm:py-14 scroll-mt-24"
+          className="bg-muted/20 border-b border-border/80 py-10 sm:py-12 scroll-mt-24"
         >
           <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between mb-8 border-b border-border/80 pb-3">
+            <div className="flex items-center justify-between mb-6 border-b border-border/80 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center">
                   <Layers className="size-4.5 text-primary" />
@@ -575,7 +300,7 @@ export default function Home() {
                 onClick={() => navigate("/products")}
                 className="text-xs font-semibold text-primary hover:text-primary hover:bg-primary/10 cursor-pointer"
               >
-                All Departments
+                All Categories
                 <ArrowRight className="ml-1 size-3.5" />
               </Button>
             </div>
@@ -638,6 +363,63 @@ export default function Home() {
           </div>
         </section>
       )}
+      {/* ─── 4. TRENDING RELEASES SECTION (REAL BACKEND PRODUCTS) ──── */}
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex items-center justify-between mb-6 border-b border-border/80 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center">
+              <TrendingUp className="size-4.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-foreground">
+                Trending Releases &amp; New Arrivals
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Hand-picked high detail diecast and RC cars ready to ship
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/products?sort=latest")}
+            className="text-xs font-semibold text-primary hover:text-primary hover:bg-primary/10"
+          >
+            View all
+            <ArrowRight className="ml-1 size-3.5" />
+          </Button>
+        </div>
+
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <AmazonProductCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : trendingProducts.length === 0 ? (
+          <div className="text-center py-12 border border-dashed rounded-xl">
+            <Package className="size-10 text-muted-foreground mx-auto mb-2 opacity-50" />
+            <p className="text-sm font-semibold text-foreground">
+              No products found
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
+            {trendingProducts.map((product) => (
+              <AmazonProductCard
+                key={product._id}
+                product={product}
+                onAddToCart={handleAddToCart}
+                onToggleWishlist={handleToggleWishlist}
+                isWishlisted={
+                  wishlistedIds.includes(product._id) ||
+                  Boolean(product?.is_in_wishlist)
+                }
+              />
+            ))}
+          </div>
+        )}
+      </section>
       {/* ─── 6. BEST SELLERS / PERFORMANCE COLLECTION ──────────────── */}
       {(bestSellers.length > 0 || productsList.length > 4) && (
         <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
