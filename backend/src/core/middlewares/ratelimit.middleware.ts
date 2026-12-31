@@ -7,6 +7,7 @@ interface LimiterOptions {
   max: number;
   message: string;
   useUserKey?: boolean;
+  skipMedia?: boolean;
 }
 
 const getUserIdFromRequest = (req: Request): string | null => {
@@ -28,13 +29,15 @@ const getUserIdFromRequest = (req: Request): string | null => {
   }
 };
 
-const createLimiter = ({ windowMs, max, message, useUserKey = false }: LimiterOptions) =>
+const createLimiter = ({ windowMs, max, message, useUserKey = false, skipMedia = false }: LimiterOptions) =>
   rateLimit({
     windowMs,
     max,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    skip: () => process.env.NODE_ENV === 'test',
+    skip: (req: Request) =>
+      process.env.NODE_ENV === 'test' ||
+      (skipMedia && (req.path.startsWith('/media') || req.originalUrl.startsWith('/api/v1/media'))),
     keyGenerator: (req: Request) => {
       if (useUserKey) {
         const userId = getUserIdFromRequest(req);
@@ -52,11 +55,12 @@ const createLimiter = ({ windowMs, max, message, useUserKey = false }: LimiterOp
     },
   });
 
-// General baseline limit across /api/v1/* (keyed by userId when authenticated, IP for guests)
+// General baseline limit across /api/v1/* (keyed by userId when authenticated, IP for guests; skips /media)
 export const generalApiLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   max: 1000,
   useUserKey: true,
+  skipMedia: true,
   message: 'Too many requests, please try again later',
 });
 
