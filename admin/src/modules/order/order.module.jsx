@@ -32,6 +32,15 @@ export const useOrderModule = (exported) => {
     return crud.downloadInvoice(order._id);
   };
 
+  const openPreviewInvoice = (order) => {
+    if (!order?._id) return;
+    return openModal(modals.previewInvoice, {
+      order,
+      fetchPreview: (ord) => crud.previewInvoice(ord._id),
+      onDownloadInvoice: (ord) => downloadInvoice(ord),
+    });
+  };
+
   const openView = (order) => {
     setCurrent(order);
     return openModal(modals.view, {
@@ -40,6 +49,7 @@ export const useOrderModule = (exported) => {
       onOpenChangeStatus: (ord, initialStatus) => openChangeStatus(ord, initialStatus),
       onOpenRefund: (ord) => openRefund(ord),
       onOpenUpdateTrackingUrl: (ord) => openUpdateTrackingUrl(ord),
+      onPreviewInvoice: (ord) => openPreviewInvoice(ord),
       onDownloadInvoice: (ord) => downloadInvoice(ord),
     });
   };
@@ -256,6 +266,7 @@ export const useOrderModule = (exported) => {
     openRetrieve,
     openChangeStatus,
     openUpdateTrackingUrl,
+    openPreviewInvoice,
     setStatus,
     setPaymentStatus,
     setDeliveryPartnerUrl,

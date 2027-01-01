@@ -138,6 +138,10 @@ export const useOrderColumns = (orders) => {
                   <Eye className="mr-2 size-4" />
                   View Details
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => orders.openPreviewInvoice(order)}>
+                  <Eye className="mr-2 size-4" />
+                  Preview Invoice
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => orders.downloadInvoice(order)}>
                   <Download className="mr-2 size-4" />
                   Download Invoice (PDF)

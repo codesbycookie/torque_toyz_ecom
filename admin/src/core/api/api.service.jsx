@@ -129,3 +129,36 @@ export const downloadFile = async (url, params, headers = {}, signal) => {
 
   return filename;
 };
+
+export const previewFile = async (url, params, headers = {}, signal) => {
+  let filename = 'preview.pdf';
+  const response = await api.get(url, {
+    responseType: 'blob',
+    headers,
+    signal,
+    params: { ...params, _t: Date.now() },
+    validateStatus: null,
+  });
+
+  if (response.status >= 400) {
+    const text = await response.data.text();
+    let message = 'Preview failed';
+    try {
+      const json = JSON.parse(text);
+      message = json.message || json.error || message;
+    } catch { }
+
+    const err = new Error(message);
+    err.response = { status: response.status, data: { message } };
+    throw err;
+  }
+
+  const disposition = response.headers['content-disposition'] || '';
+  const match = disposition.match(/filename="(.+)"/);
+  if (match) filename = match[1];
+
+  const blob = new Blob([response.data], { type: response.headers['content-type'] || 'application/pdf' });
+  const blobUrl = window.URL.createObjectURL(blob);
+
+  return { blobUrl, filename };
+};

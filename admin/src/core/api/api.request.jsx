@@ -1,4 +1,4 @@
-import { getRequest, postRequest, putRequest, deleteRequest, patchRequest, downloadFile } from "./api.service"; 
+import { getRequest, postRequest, putRequest, deleteRequest, patchRequest, downloadFile, previewFile } from "./api.service"; 
 
 
 export const apiRequest = async (methodOrConfig, url, options = {}) => {
@@ -31,6 +31,8 @@ export const apiRequest = async (methodOrConfig, url, options = {}) => {
       return await deleteRequest(finalUrl, params, headers, signal);
     case "download":
       return await downloadFile(finalUrl, params, headers, signal);
+    case "preview":
+      return await previewFile(finalUrl, params, headers, signal);
     default:
       throw new Error(`Unsupported method: ${method}`);
   }

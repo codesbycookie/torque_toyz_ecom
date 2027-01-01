@@ -1,5 +1,5 @@
 import CopyButton from "@/components/ui/copy-button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,8 @@ import {
   CreditCard,
   Download,
   ExternalLink,
+  Eye,
+  Loader2,
   Mail,
   MapPin,
   Package,
@@ -391,6 +393,7 @@ export const ViewOrder = ({
   onOpenChangeStatus,
   onOpenRefund,
   onOpenUpdateTrackingUrl,
+  onPreviewInvoice,
   onDownloadInvoice,
   closeModal = () => { },
 }) => {
@@ -894,6 +897,17 @@ export const ViewOrder = ({
       {/* Footer */}
       <DialogFooter className="mt-2 pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="w-full sm:w-auto flex flex-wrap items-center gap-2">
+          {onPreviewInvoice && (
+            <Button
+              variant="outline"
+              size="default"
+              onClick={() => onPreviewInvoice(order)}
+              className="gap-2 w-full sm:w-auto"
+            >
+              <Eye className="size-4" />
+              Preview Invoice
+            </Button>
+          )}
           {onDownloadInvoice && (
             <Button
               variant="outline"
@@ -1074,6 +1088,127 @@ export const UpdateTrackingUrl = ({
           </Button>
         </DialogFooter>
       </form>
+    </DialogContent>
+  );
+};
+
+/* ============================================================
+ * PREVIEW INVOICE MODAL (PDF Preview + Download)
+ * ============================================================ */
+export const PreviewInvoice = ({
+  order,
+  fetchPreview,
+  onDownloadInvoice,
+}) => {
+  const [blobUrl, setBlobUrl] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const invoiceCode = order?.code || order?._id || "Invoice";
+
+  useEffect(() => {
+    let active = true;
+    let currentUrl = null;
+
+    const load = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const res = await fetchPreview?.(order);
+        if (!active) {
+          if (res?.blobUrl) window.URL.revokeObjectURL(res.blobUrl);
+          return;
+        }
+        currentUrl = res?.blobUrl || null;
+        setBlobUrl(currentUrl);
+      } catch (err) {
+        if (active) {
+          setError(err?.response?.data?.message || err?.message || "Failed to load invoice preview");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    if (order?._id) {
+      load();
+    } else {
+      setLoading(false);
+      setError("Order not found");
+    }
+
+    return () => {
+      active = false;
+      if (currentUrl) {
+        window.URL.revokeObjectURL(currentUrl);
+      }
+    };
+  }, [order?._id]);
+
+  return (
+    <DialogContent className="w-[95vw] max-w-4xl h-[88vh] flex flex-col p-4 sm:p-6 gap-3">
+      <DialogHeader className="shrink-0">
+        <DialogTitle className="flex items-center gap-2 text-lg">
+          <Receipt className="size-5 text-primary" />
+          Invoice Preview — {invoiceCode}
+        </DialogTitle>
+        <DialogDescription>
+          Review the PDF layout before downloading or printing.
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="flex-1 min-h-0 rounded-lg border bg-muted/30 overflow-hidden flex items-center justify-center">
+        {loading ? (
+          <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-6 animate-spin text-primary" />
+            <span>Generating invoice preview...</span>
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-center gap-2 text-sm text-destructive px-4 text-center">
+            <XCircle className="size-6" />
+            <span>{error}</span>
+          </div>
+        ) : blobUrl ? (
+          <iframe
+            src={blobUrl}
+            title={`Invoice Preview ${invoiceCode}`}
+            className="w-full h-full bg-white"
+          />
+        ) : null}
+      </div>
+
+      <DialogFooter className="shrink-0 flex flex-col sm:flex-row items-center justify-between gap-2 pt-2 border-t">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          {blobUrl && (
+            <Button
+              type="button"
+              variant="outline"
+              size="default"
+              onClick={() => window.open(blobUrl, "_blank", "noopener,noreferrer")}
+              className="gap-2 w-full sm:w-auto"
+            >
+              <ExternalLink className="size-4" />
+              Open in New Tab
+            </Button>
+          )}
+          {onDownloadInvoice && (
+            <Button
+              type="button"
+              size="default"
+              onClick={() => onDownloadInvoice(order)}
+              className="gap-2 w-full sm:w-auto"
+            >
+              <Download className="size-4" />
+              Download PDF
+            </Button>
+          )}
+        </div>
+        <DialogClose asChild>
+          <Button variant="outline" type="button" size="default" className="w-full sm:w-auto">
+            Close
+          </Button>
+        </DialogClose>
+      </DialogFooter>
     </DialogContent>
   );
 };

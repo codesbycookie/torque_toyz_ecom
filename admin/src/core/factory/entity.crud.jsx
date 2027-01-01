@@ -33,6 +33,7 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
   };
 
   const DOWNLOAD_KEYS = ['download', 'downloadInvoice', 'exportCsv', 'exportXlsx', 'exportPdf', 'exportMarksheetCsv'];
+  const PREVIEW_KEYS = ['previewInvoice'];
   const SET_KEYS = ['getAll'];
   const ADD_KEYS = ['create'];
   const UPDATE_KEYS = ['edit', 'setActiveStatus', 'setDeliverableStatus', 'setFreeDeliveryStatus', 'toggleStatus', 'branchApprove', 'branchAdminApprove', 'superAdminApprove', 'submit'];
@@ -81,6 +82,13 @@ export const createCrud = ({ entity, urls, store, getRole }) => {
       try {
         const finalUrl = typeof url === 'function' ? url(...args) : url;
         const isBody = ['post', 'put', 'patch'].includes(method.toLowerCase());
+
+        if (PREVIEW_KEYS.includes(key)) {
+          const response = await apiRequest('preview', finalUrl, {
+            params: { preview: true },
+          });
+          return response;
+        }
 
         if (DOWNLOAD_KEYS.includes(key)) {
           const rawParams = args[0] || {};

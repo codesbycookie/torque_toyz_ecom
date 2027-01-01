@@ -36,16 +36,17 @@ const formatDate = (value?: string | Date) => {
 export const streamOrderInvoicePdf = (
   order: any,
   res: Response,
-  options: { whatsappNumber?: string } = {}
+  options: { whatsappNumber?: string; inline?: boolean } = {}
 ) => {
   const doc = new PDFDocument({ size: "A4", margin: 32 });
   const invoiceCode = order.code || String(order._id);
   const whatsappNumber = options.whatsappNumber?.trim() || "";
+  const disposition = options.inline ? "inline" : "attachment";
 
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader(
     "Content-Disposition",
-    `attachment; filename="invoice-${invoiceCode}.pdf"`
+    `${disposition}; filename="invoice-${invoiceCode}.pdf"`
   );
 
   doc.pipe(res);
@@ -133,27 +134,40 @@ export const streamOrderInvoicePdf = (
     [addr.city, stateName, addr.pincode].filter(Boolean).join(", "),
   ].filter(Boolean);
 
+  const leftColX = 32;
+  const leftColWidth = 290;
+  const rightColX = 356;
+  const rightColWidth = 207;
+
   doc
     .font("Helvetica-Bold")
     .fontSize(10)
     .fillColor("#111827")
-    .text("Billed & Shipped To", 32, 134);
+    .text("Billed & Shipped To", leftColX, 134, { width: leftColWidth });
 
-  doc
-    .font("Helvetica")
-    .fontSize(9.5)
-    .fillColor("#374151")
-    .text(customer.name || "Customer", 32, 150)
-    .text(customer.email || "—", 32, 164);
+  doc.font("Helvetica").fontSize(9.5).fillColor("#374151");
 
-  let leftY = 178;
+  const drawWrappedLine = (
+    text: string,
+    x: number,
+    yPos: number,
+    width: number,
+    extraGap = 5
+  ) => {
+    const lineHeight = doc.heightOfString(text, { width, lineGap: 2 });
+    doc.text(text, x, yPos, { width, lineGap: 2 });
+    return yPos + Math.max(lineHeight, 13) + extraGap;
+  };
+
+  let leftY = 152;
+  leftY = drawWrappedLine(customer.name || "Customer", leftColX, leftY, leftColWidth, 4);
+  leftY = drawWrappedLine(customer.email || "—", leftColX, leftY, leftColWidth, 4);
+
   if (customer.phone) {
-    doc.text(`Phone: ${customer.phone}`, 32, leftY);
-    leftY += 14;
+    leftY = drawWrappedLine(`Phone: ${customer.phone}`, leftColX, leftY, leftColWidth, 6);
   }
   addressLines.forEach((line) => {
-    doc.text(line, 32, leftY, { width: 270 });
-    leftY += 14;
+    leftY = drawWrappedLine(line, leftColX, leftY, leftColWidth, 5);
   });
 
   // Payment Info
@@ -161,31 +175,37 @@ export const streamOrderInvoicePdf = (
     .font("Helvetica-Bold")
     .fontSize(10)
     .fillColor("#111827")
-    .text("Payment Details", 356, 134);
+    .text("Payment Details", rightColX, 134, { width: rightColWidth });
 
-  doc
-    .font("Helvetica")
-    .fontSize(9.5)
-    .fillColor("#374151")
-    .text(
-      `Method: ${String(order.payment?.method || "N/A").toUpperCase()}`,
-      356,
-      150
-    )
-    .text(
-      `Payment Status: ${String(order.payment?.status || "pending").toUpperCase()}`,
-      356,
-      164
-    );
+  doc.font("Helvetica").fontSize(9.5).fillColor("#374151");
+  let rightY = 152;
+  rightY = drawWrappedLine(
+    `Method: ${String(order.payment?.method || "N/A").toUpperCase()}`,
+    rightColX,
+    rightY,
+    rightColWidth,
+    5
+  );
+  rightY = drawWrappedLine(
+    `Payment Status: ${String(order.payment?.status || "pending").toUpperCase()}`,
+    rightColX,
+    rightY,
+    rightColWidth,
+    5
+  );
 
   if (order.payment?.transaction_id) {
-    doc.text(`Txn ID: ${order.payment.transaction_id}`, 356, 178, {
-      width: 207,
-    });
+    rightY = drawWrappedLine(
+      `Txn ID: ${order.payment.transaction_id}`,
+      rightColX,
+      rightY,
+      rightColWidth,
+      5
+    );
   }
 
   // Items Table Header
-  let y = Math.max(leftY + 18, 220);
+  let y = Math.max(leftY, rightY, 210) + 24;
   doc.rect(32, y, 531, 24).fill("#f3f4f6");
 
   doc
@@ -203,7 +223,12 @@ export const streamOrderInvoicePdf = (
   // Line Items
   const items = Array.isArray(order.items) ? order.items : [];
   items.forEach((item: any, idx: number) => {
-    if (y > 720) {
+    const itemName = item.name || "Product";
+    doc.font("Helvetica").fontSize(9);
+    const nameHeight = doc.heightOfString(itemName, { width: 260, lineGap: 1.5 });
+    const rowHeight = Math.max(28, nameHeight + 16);
+
+    if (y + rowHeight > 720) {
       doc.addPage();
       y = 36;
     }
@@ -216,12 +241,12 @@ export const streamOrderInvoicePdf = (
       .fontSize(9)
       .fillColor("#1f2937")
       .text(String(idx + 1), 40, y + 8, { width: 24 })
-      .text(item.name || "Product", 68, y + 8, { width: 260 })
+      .text(itemName, 68, y + 8, { width: 260, lineGap: 1.5 })
       .text(String(qty), 336, y + 8, { width: 45, align: "right" })
       .text(formatCurrency(unitPrice), 390, y + 8, { width: 80, align: "right" })
       .text(formatCurrency(lineTotal), 476, y + 8, { width: 80, align: "right" });
 
-    y += 26;
+    y += rowHeight;
     doc
       .moveTo(32, y)
       .lineTo(563, y)

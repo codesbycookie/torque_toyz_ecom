@@ -71,7 +71,8 @@ const controllers = {
     const rawWhatsapp = await Setting.get("whatsapp_number");
     const whatsappNumber =
       typeof rawWhatsapp === "string" ? rawWhatsapp.trim() : "";
-    return streamOrderInvoicePdf(order, res, { whatsappNumber });
+    const inline = req.query?.preview === "true";
+    return streamOrderInvoicePdf(order, res, { whatsappNumber, inline });
   },
 
   updateOrderStatus: async (

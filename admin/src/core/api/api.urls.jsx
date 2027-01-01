@@ -128,6 +128,10 @@ const apiurls = {
       method: "download",
       url: (id) => `${base_url}/orders/${id}/invoice`,
     },
+    previewInvoice: {
+      method: "preview",
+      url: (id) => `${base_url}/orders/${id}/invoice?preview=true`,
+    },
     delete: { method: "delete", url: (id) => `${base_url}/orders/${id}` },
     updateStatus: {
       method: "patch",

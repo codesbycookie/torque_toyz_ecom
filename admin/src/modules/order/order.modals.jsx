@@ -4,6 +4,7 @@ import {
   ChangeOrderStatus,
   ApproveInitiateRefund,
   UpdateTrackingUrl,
+  PreviewInvoice,
 } from "./order.modal.components";
 
 export const modals = {
@@ -11,4 +12,5 @@ export const modals = {
   changeStatus: ChangeOrderStatus,
   refund: ApproveInitiateRefund,
   updateTrackingUrl: UpdateTrackingUrl,
+  previewInvoice: PreviewInvoice,
 };
