@@ -78,20 +78,24 @@ export const streamOrderInvoicePdf = (
     .text("Precision Diecast & RC Collectibles", titleX, 53)
     .text("Perambur, Chennai, Tamil Nadu", titleX, 66);
 
-  // Highlighted & bold contact strip (Email, Website, WhatsApp)
+  // Highlighted & bold contact strip (Email, Website, WhatsApp) on a single line
   const contactParts = [
     "support@torquetoyzz.com",
     "www.torquetoyzz.com",
     ...(whatsappNumber ? [`WhatsApp: ${whatsappNumber}`] : []),
   ];
-  const contactText = contactParts.join("  |  ");
+  const contactText = contactParts.join("   |   ");
   doc.save();
-  doc.roundedRect(32, 86, 332, 20, 4).fill("#fef2f2");
+  doc.roundedRect(32, 95, 531, 20, 4).fill("#fef2f2");
   doc
     .font("Helvetica-Bold")
     .fontSize(8.5)
     .fillColor(BRAND_RED)
-    .text(contactText, 38, 92, { width: 320 });
+    .text(contactText, 40, 101, {
+      width: 515,
+      align: "center",
+      lineBreak: false,
+    });
   doc.restore();
 
   doc
@@ -112,14 +116,14 @@ export const streamOrderInvoicePdf = (
     .text(
       `Status: ${String(order.status || "placed").toUpperCase()}`,
       370,
-      82,
+      81,
       { align: "right", width: 193 }
     );
 
   // Divider
   doc
-    .moveTo(32, 118)
-    .lineTo(563, 118)
+    .moveTo(32, 123)
+    .lineTo(563, 123)
     .strokeColor(BRAND_RED)
     .lineWidth(1.5)
     .stroke();
