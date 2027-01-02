@@ -248,7 +248,7 @@ export const ChangeOrderStatus = ({
 export const ApproveInitiateRefund = ({
   order,
   submitFn,
-  closeModal = () => {},
+  closeModal = () => { },
 }) => {
   const [reason, setReason] = useState("Refund approved by admin");
   const [loading, setLoading] = useState(false);
@@ -585,7 +585,7 @@ export const ViewOrder = ({
 
             <div className="space-y-3 divide-y">
               {order.items?.map((item, i) => (
-                <div key={i} className={`flex gap-3.5 items-center ${i > 0 ? "pt-3" : ""}`}>
+                <div key={i} className={`flex gap-3.5 items-start ${i > 0 ? "pt-3" : ""}`}>
                   {item.image ? (
                     <img
                       src={item.image}
@@ -599,7 +599,7 @@ export const ViewOrder = ({
                   )}
 
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-foreground line-clamp-1" title={item.name}>
+                    <p className="text-sm font-semibold text-foreground break-words leading-snug">
                       {item.name || "Product"}
                     </p>
                     <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-muted-foreground">
