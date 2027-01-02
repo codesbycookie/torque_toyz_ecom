@@ -310,7 +310,7 @@ export function CartOrderSummary({
 
           {tax > 0 && (
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Estimated GST (18%):</span>
+              <span className="text-muted-foreground">Estimated GST:</span>
               <span className="font-medium text-foreground">
                 ₹{Number(tax).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
               </span>

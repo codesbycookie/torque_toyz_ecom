@@ -60,7 +60,7 @@ export const recalculateCartPricing = async (cart: any) => {
   const isFreeDelivery = Boolean(isGlobalFreeDelivery) || isLocationFreeDelivery;
 
   const settingGst = await Setting.get("gst_percentage");
-  const gstRate = typeof settingGst === "number" ? settingGst : 18;
+  const gstRate = typeof settingGst === "number" ? settingGst : 0;
   const tax = Math.round(subtotal * (gstRate / 100) * 100) / 100;
 
   const settingPlatformFee = await Setting.get("platform_fee");

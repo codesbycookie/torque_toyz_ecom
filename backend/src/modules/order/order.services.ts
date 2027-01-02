@@ -59,7 +59,7 @@ export const calculateOrderPricing = async (
     shipping_cost = slab.rate;
   }
 
-  const gstRate = typeof settingGst === "number" ? settingGst : 18;
+  const gstRate = typeof settingGst === "number" ? settingGst : 0;
   const tax = Math.round(subtotal * (gstRate / 100) * 100) / 100;
 
   const platform_fee =

@@ -24,6 +24,7 @@ import {
   isRefundPending,
 } from "./order.schema";
 import { safeId } from "@/core/utils/normalize-id";
+import formatdate from "@/core/utils/formatdate.util";
 
 export const useOrderColumns = (orders) => {
   return [
@@ -105,6 +106,15 @@ export const useOrderColumns = (orders) => {
           </Badge>
         );
       },
+    },
+    {
+      accessorKey: "createdAt",
+      header: () => Hint("Date", "Date the order was created"),
+      cell: ({ row }) => (
+        <span className="text-xs text-muted-foreground whitespace-nowrap">
+          {row.original.createdAt ? formatdate(row.original.createdAt) : "—"}
+        </span>
+      ),
     },
     {
       accessorKey: "actions",
