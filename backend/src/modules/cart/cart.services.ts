@@ -35,7 +35,8 @@ export const recalculateCartPricing = async (cart: any) => {
   }
 
   let shipping_cost = 0;
-  const rawFreeDelivery = await Setting.get("free_delivery");
+  const pricingSettings = await Setting.getMany(["free_delivery", "gst_percentage", "platform_fee"]);
+  const rawFreeDelivery = pricingSettings.free_delivery;
   const isGlobalFreeDelivery = rawFreeDelivery === true || rawFreeDelivery === "true";
   let isLocationFreeDelivery = false;
 
@@ -59,15 +60,23 @@ export const recalculateCartPricing = async (cart: any) => {
 
   const isFreeDelivery = Boolean(isGlobalFreeDelivery) || isLocationFreeDelivery;
 
-  const settingGst = await Setting.get("gst_percentage");
-  const gstRate = typeof settingGst === "number" ? settingGst : 0;
+  const settingGst = pricingSettings.gst_percentage;
+  const parsedGst =
+    settingGst !== null && settingGst !== undefined && settingGst !== ""
+      ? Number(settingGst)
+      : 0;
+  const gstRate = Number.isFinite(parsedGst) && parsedGst >= 0 ? parsedGst : 0;
   const tax = Math.round(subtotal * (gstRate / 100) * 100) / 100;
 
-  const settingPlatformFee = await Setting.get("platform_fee");
+  const settingPlatformFee = pricingSettings.platform_fee;
   const hasItems = Boolean(cart.items && cart.items.length > 0);
+  const parsedPlatformFee =
+    settingPlatformFee !== null && settingPlatformFee !== undefined && settingPlatformFee !== ""
+      ? Number(settingPlatformFee)
+      : 0;
   const platform_fee =
-    hasItems && typeof settingPlatformFee === "number" && settingPlatformFee > 0
-      ? Math.round(settingPlatformFee * 100) / 100
+    hasItems && Number.isFinite(parsedPlatformFee) && parsedPlatformFee > 0
+      ? Math.round(parsedPlatformFee * 100) / 100
       : 0;
 
   cart.pricing = {

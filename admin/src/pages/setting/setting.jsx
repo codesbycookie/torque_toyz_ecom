@@ -72,7 +72,7 @@ export default function Setting() {
     defaultValues: {
       free_delivery: false,
       low_stock_threshold: 10,
-      gst_percentage: 18,
+      gst_percentage: 0,
       platform_fee: 0,
       ecom_announcement_banner: "",
       whatsapp_number: "",
@@ -101,7 +101,7 @@ export default function Setting() {
       form.reset({
         free_delivery: Boolean(settings.values.free_delivery),
         low_stock_threshold: Number(settings.values.low_stock_threshold ?? 10),
-        gst_percentage: Number(settings.values.gst_percentage ?? 18),
+        gst_percentage: Number(settings.values.gst_percentage ?? 0),
         platform_fee: Number(settings.values.platform_fee ?? 0),
         ecom_announcement_banner: settings.values.ecom_announcement_banner || "",
         whatsapp_number: settings.values.whatsapp_number || "",

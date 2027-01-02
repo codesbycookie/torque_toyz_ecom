@@ -36,12 +36,14 @@ export const calculateOrderPricing = async (
   const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const total_weight = items.reduce((sum, i) => sum + i.weight * i.quantity, 0);
 
-  const [loc, rawFreeDelivery, settingGst, settingPlatformFee] = await Promise.all([
+  const [loc, pricingSettings] = await Promise.all([
     Location.findById(stateId).select("deliverable free_delivery").lean(),
-    Setting.get("free_delivery"),
-    Setting.get("gst_percentage"),
-    Setting.get("platform_fee"),
+    Setting.getMany(["free_delivery", "gst_percentage", "platform_fee"]),
   ]);
+
+  const rawFreeDelivery = pricingSettings.free_delivery;
+  const settingGst = pricingSettings.gst_percentage;
+  const settingPlatformFee = pricingSettings.platform_fee;
 
   if (!loc || !loc.deliverable) {
     throw new ApiError(400, "Shipping is not available for the selected location");
@@ -59,12 +61,20 @@ export const calculateOrderPricing = async (
     shipping_cost = slab.rate;
   }
 
-  const gstRate = typeof settingGst === "number" ? settingGst : 0;
+  const parsedGst =
+    settingGst !== null && settingGst !== undefined && settingGst !== ""
+      ? Number(settingGst)
+      : 0;
+  const gstRate = Number.isFinite(parsedGst) && parsedGst >= 0 ? parsedGst : 0;
   const tax = Math.round(subtotal * (gstRate / 100) * 100) / 100;
 
+  const parsedPlatformFee =
+    settingPlatformFee !== null && settingPlatformFee !== undefined && settingPlatformFee !== ""
+      ? Number(settingPlatformFee)
+      : 0;
   const platform_fee =
-    items.length > 0 && typeof settingPlatformFee === "number" && settingPlatformFee > 0
-      ? Math.round(settingPlatformFee * 100) / 100
+    items.length > 0 && Number.isFinite(parsedPlatformFee) && parsedPlatformFee > 0
+      ? Math.round(parsedPlatformFee * 100) / 100
       : 0;
 
   const pricing = {

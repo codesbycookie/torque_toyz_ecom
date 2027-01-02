@@ -6,13 +6,35 @@ import Setting from "@db/models/setting.model.ts";
 import { generateToken } from "@lib/jwt.ts";
 
 let token: string;
+let createdAdminId: string | null = null;
+let originalSettings: Record<string, any> = {};
+
+const TEST_KEYS = [
+  "free_delivery",
+  "low_stock_threshold",
+  "gst_percentage",
+  "ecom_announcement_banner",
+];
 
 beforeAll(async () => {
   await bootstrap();
-  const admin = await User.findOne({ role: 'admin', deleted: false });
-  if (admin) {
-    token = generateToken({ _id: admin._id.toString(), role: admin.role, email: admin.email });
+  originalSettings = await Setting.getMany(TEST_KEYS);
+  let admin = await User.findOne({ role: "admin", deleted: false });
+  if (!admin) {
+    const suffix = Date.now();
+    admin = await User.create({
+      code: `U-SET-${suffix}`,
+      name: "Settings Test Admin",
+      username: `set_admin_${suffix}`,
+      email: `set_admin_${suffix}@example.com`,
+      phone: "9999999999",
+      password: "Password@123",
+      role: "admin",
+      active: true,
+    });
+    createdAdminId = admin._id.toString();
   }
+  token = generateToken({ _id: admin._id.toString(), role: admin.role, email: admin.email });
 });
 
 describe("Settings API Suite", () => {
@@ -36,6 +58,15 @@ describe("Settings API Suite", () => {
   });
 
   afterAll(async () => {
-    await Setting.set("free_delivery", false);
+    for (const key of TEST_KEYS) {
+      if (key in originalSettings) {
+        await Setting.set(key, originalSettings[key]);
+      } else {
+        await Setting.deleteOne({ key });
+      }
+    }
+    if (createdAdminId) {
+      await User.findByIdAndDelete(createdAdminId);
+    }
   });
 });
